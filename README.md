@@ -6,7 +6,7 @@ Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer.
 
 ## Test build
 
-[Download the debug APK](https://github.com/sreeganesh08/Dual-Home/releases/download/v1.0.0-alpha.1/DualHome-debug.apk) · [Release and checksums](https://github.com/sreeganesh08/Dual-Home/releases/tag/v1.0.0-alpha.1) · [Emulator results and evidence](docs/emulator/Results.md) · [Galaxy M56 setup](docs/emulator/Results.md#galaxy-m56-5g)
+[Download the debug APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.1/DualHome-debug.apk) · [Downloads and checksums](downloads/v1.0.0-alpha.1) · [Emulator results and evidence](docs/emulator/Results.md) · [Galaxy M56 setup](docs/emulator/Results.md#galaxy-m56-5g)
 
 Use a test device or emulator running Android 9 or newer. This prerelease is debuggable. Keep real credentials and personal data off the test device.
 
