@@ -1,0 +1,173 @@
+package dev.dualhome
+
+import android.content.*
+import android.os.Bundle
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.*
+
+class HomeActivity : ComponentActivity() {
+    private var epoch by mutableIntStateOf(0)
+
+    override fun onPause() {
+        epoch++
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        epoch++
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                Surface(Modifier.fillMaxSize()) {
+                    key(epoch) {
+                        var mode by remember { mutableStateOf(Mode.Locked) }
+                        BackHandler(enabled = mode != Mode.Locked) { epoch++ }
+                        when (mode) {
+                            Mode.Locked -> PinPad { mode = it }
+                            Mode.Primary -> Drawer { epoch++ }
+                            Mode.Decoy -> Decoy { epoch++ }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinPad(unlock: (Mode) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val steps = listOf("Create primary PIN", "Confirm primary PIN", "Create second PIN",
+        "Confirm second PIN", "Enter launcher PIN")
+    var step by remember { mutableIntStateOf(if (Gate.configured(context)) 4 else 0) }
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    var digits by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    fun submit() {
+        val entered = digits
+        digits = ""
+        status = ""
+        when (step) {
+            0 -> { first = entered; step++ }
+            1 -> if (entered == first) step++ else { step = 0; status = "PINs differ. Try again." }
+            2 -> if (entered == first) status = "Choose a different PIN"
+                 else { second = entered; step++ }
+            else -> {
+                val setup = step == 3
+                if (setup && second != entered) {
+                    step = 2
+                    status = "PINs differ. Try again."
+                    return
+                }
+                busy = true
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            if (setup) Gate.submit(context, first, second)
+                            else Gate.submit(context, entered, null)
+                        }
+                        if (setup) {
+                            first = ""; second = ""; step = 4
+                            status = "PINs saved"
+                        } else if (result == Mode.Locked) status = "Incorrect PIN"
+                        else unlock(result)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        status = if (e.message == "Cooldown") "Try again in 30 seconds"
+                            else "Storage unavailable. Reopen the launcher."
+                    } finally { busy = false }
+                }
+            }
+        }
+    }
+    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(steps[step], style = MaterialTheme.typography.headlineSmall)
+        Text(if (step < 4) "Use six digits. Avoid your device PIN." else "Dual Home")
+        Text("● ".repeat(digits.length) + "○ ".repeat(6 - digits.length),
+            Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
+        Text(if (busy) "Checking…" else status)
+        for (row in listOf("123", "456", "789", "‹0✓")) {
+            Row {
+                for (c in row) {
+                    FilledTonalButton(
+                        enabled = !busy && (c != '✓' || digits.length == 6),
+                        modifier = Modifier.padding(6.dp).size(68.dp),
+                        contentPadding = PaddingValues(0.dp),
+                        onClick = {
+                            when (c) {
+                                '‹' -> digits = digits.dropLast(1)
+                                '✓' -> if (digits.length == 6 && !busy) submit()
+                                else -> if (digits.length < 6) digits += c
+                            }
+                        }
+                    ) { Text(c.toString(), style = MaterialTheme.typography.headlineSmall) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Drawer(lock: () -> Unit) {
+    val context = LocalContext.current
+    val pm = context.packageManager
+    val intent = remember { Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER) }
+    val apps by produceState<List<Pair<String, ComponentName>>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            pm.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != context.packageName }
+                .map { it.loadLabel(pm).toString() to ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+                .sortedBy { it.first.lowercase() }
+        }
+    }
+    Column(Modifier.safeDrawingPadding().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("All apps", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            TextButton(onClick = lock) { Text("Lock") }
+        }
+        if (apps == null) LinearProgressIndicator()
+        LazyVerticalGrid(GridCells.Adaptive(84.dp)) {
+            items(apps.orEmpty()) { (name, component) ->
+                Column(Modifier.clickable {
+                    try { context.startActivity(Intent.makeMainActivity(component)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)) }
+                    catch (_: RuntimeException) { Toast.makeText(context, "App unavailable", Toast.LENGTH_SHORT).show() }
+                }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val icon = remember(component) { runCatching {
+                        pm.getActivityIcon(component).toBitmap(144, 144).asImageBitmap()
+                    }.getOrNull() }
+                    if (icon != null) Image(icon, null, Modifier.size(50.dp))
+                    Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}

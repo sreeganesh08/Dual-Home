@@ -1,0 +1,33 @@
+# Dual Home
+
+Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
+
+> **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
+
+## Try it
+
+1. Open this folder in Android Studio with JDK 17, SDK Platform 35 and Android Build Tools 34.0.0. Build with `./gradlew testDebugUnitTest assembleDebug` or use Run. The debug APK is under `app/build/outputs/apk/debug/`.
+2. Install on a test phone or emulator. Open Dual Home from the existing launcher. Create and confirm two different six-digit PINs. Keep both distinct from the device credential. Enrollment runs on first use, so set it up yourself before handing over a device.
+3. Try both PINs before choosing **Settings → Apps → Default apps → Home app → Dual Home**. Device menus vary. To revert, select the original launcher in that menu.
+4. Enter the primary PIN for the current user's launchable apps. This is a new app drawer and does not import the previous launcher's widgets, folders or layout. Enter the second PIN for the offline home. Use Back within a mock app to return, or the lock button to end a session.
+
+## Data boundaries
+
+- `HomeActivity.kt` registers the keypad and chooses one UI branch. Only the primary drawer queries launcher activities or starts another app. The manifest limits package discovery to a launcher intent query.
+- `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles are bundled constants and gallery images are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
+- `Pins.kt` derives a verifier per PIN using PBKDF2-HMAC-SHA256 with 600,000 iterations and a shared random 16-byte enrollment salt so one derivation can be checked against both records. A non-exportable Android Keystore HMAC key signs the result. Both fixed-size comparisons run before choosing a mode. No PIN is intentionally persisted. Managed strings can remain in memory until garbage collection.
+- `Gate.kt` stores only the salt and two verifiers in internal no-backup storage. A separate preferences file counts failures. Five failures trigger a 30-second delay, repeated on each further failure until success. This local wall-clock limit is best effort. Clearing app data resets enrollment. Lost keys require resetting app data and enrolling again.
+- The two screens share one Android UID. Data separation here is by code and read-only fixtures. For real separation, use a secondary Android user or guest where supported. Switch users through Android's own controls. A normal launcher cannot silently switch users by PIN.
+
+## Lock screen and escape routes
+
+An ordinary HOME app cannot intercept the system PIN, choose a profile based on it, or replace secure Keyguard. Android can resume the last foreground app on device unlock without ever displaying Home. The launcher discards its session on pause, recreation, or a new activity intent. This includes returning from another app. FLAG_SECURE requests capture protection for the launcher window only.
+
+Notifications, Quick Settings, Recents, Settings, assistants, external links, other tasks and changing the default launcher can still expose real information or open apps. Configure notification privacy separately. Do not rely on this prototype for coercion resistance, concealing private data, or emergency calling. Use Android's emergency dialer. For dedicated managed devices, evaluate device-owner lock task mode with an explicit allowlist and recovery procedure.
+
+## Device checks
+
+- Confirm duplicate PINs and mismatched confirmations are rejected. Verify wrong PINs and cooldown across restarts.
+- Launch a real app from the primary drawer. Return Home and check the PIN prompt.
+- Open all four mock apps, navigate details and press Back. Confirm dialing does not start a call. Re-enter after locking and check that digits are cleared.
+- Rotate, background, lock and resume the phone in both modes. Check Recents and notifications for what the system still exposes. Verify the original launcher can be restored.
