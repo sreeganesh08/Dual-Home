@@ -4,6 +4,12 @@ Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
+## Test build
+
+[Download the debug APK](https://github.com/sreeganesh08/Dual-Home/releases/download/v1.0.0-alpha.1/DualHome-debug.apk) · [Release and checksums](https://github.com/sreeganesh08/Dual-Home/releases/tag/v1.0.0-alpha.1) · [Emulator results and evidence](docs/emulator/Results.md) · [Galaxy M56 setup](docs/emulator/Results.md#galaxy-m56-5g)
+
+Use a test device or emulator running Android 9 or newer. This prerelease is debuggable. Keep real credentials and personal data off the test device.
+
 ## Try it
 
 1. Open this folder in Android Studio with JDK 17, SDK Platform 35 and Android Build Tools 34.0.0. Build with `./gradlew testDebugUnitTest assembleDebug` or use Run. The debug APK is under `app/build/outputs/apk/debug/`.
