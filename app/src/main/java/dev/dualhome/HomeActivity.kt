@@ -1,6 +1,8 @@
 package dev.dualhome
 
 import android.content.*
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
@@ -15,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,17 +64,34 @@ class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Android composites the wallpaper behind transparent pixels in this window.
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+        if (Build.VERSION.SDK_INT >= 34) {
+            window.attributes = window.attributes.apply { setWallpaperTouchEventsEnabled(false) }
+        }
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(Modifier.fillMaxSize()) {
-                    key(epoch) {
-                        var mode by remember { mutableStateOf(Mode.Locked) }
+                key(epoch) {
+                    var mode by remember { mutableStateOf(Mode.Locked) }
+                    var shortcut by remember { mutableStateOf<Shortcut?>(null) }
+                    val showWallpaper = usesHomeWallpaper(mode, shortcut)
+                    if (showWallpaper) {
+                        DisposableEffect(window) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) }
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = if (showWallpaper) Color.Transparent else MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
                         BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                         when (mode) {
                             Mode.Locked -> PinPad { mode = it }
                             Mode.Primary -> Drawer { epoch++ }
-                            Mode.Decoy -> Decoy { epoch++ }
+                            Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
                         }
                     }
                 }

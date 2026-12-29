@@ -1,14 +1,20 @@
 # Dual Home
 
-[Download 2.1 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.1/DualHome-2.1.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.1/DualHome-2.1-source.zip) · [Checksums](downloads/v2.1/SHA256SUMS.txt)
+[Download 2.2 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.2/DualHome-2.2.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.2/DualHome-2.2-source.zip) · [Checksums](downloads/v2.2/SHA256SUMS.txt)
 
-Version 2.1 is a debug build. Camera hardware and Android permission flows still need device testing.
+Version 2.2 is a debug build. Wallpaper rendering, camera hardware and Android permission flows still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Apps in 2.1
+## Home wallpaper in 2.2
+
+The decoy home automatically shows the current Android home wallpaper. Change it in the phone’s wallpaper settings. No import, photo access or setup is needed. A personal photo used as wallpaper will also be visible to anyone who enters the decoy PIN.
+
+Android renders the wallpaper behind the shortcuts. Dual Home never reads or copies the image. The clock and dock have a dark gradient for contrast. One UI cropping, scrolling and live wallpaper effects can differ. The PIN screen, primary drawer and individual apps keep their own backgrounds.
+
+## Apps in 2.2
 
 The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with custom icons and fictional content. They never connect to those services or ask for a login.
 
@@ -45,7 +51,7 @@ Use a test device or emulator running Android 9 or newer. This prerelease is deb
 ## Data boundaries
 
 - `HomeActivity.kt` registers the keypad and chooses one UI branch. Only the primary drawer queries launcher activities or starts another app. The manifest limits package discovery to a launcher intent query.
-- `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles and sample photos are bundled with the app. Wallpapers are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
+- `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles and sample photos are bundled with the app. Gallery wallpaper samples are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
 - `Pins.kt` derives a verifier per PIN using PBKDF2-HMAC-SHA256 with 600,000 iterations and a shared random 16-byte enrollment salt so one derivation can be checked against both records. A non-exportable Android Keystore HMAC key signs the result. Both fixed-size comparisons run before choosing a mode. No PIN is intentionally persisted. Managed strings can remain in memory until garbage collection.
 - `Gate.kt` stores only the salt and two verifiers in internal no-backup storage. A separate preferences file counts failures. Five failures trigger a 30-second delay, repeated on each further failure until success. This local wall-clock limit is best effort. Clearing app data resets enrollment. Lost keys require resetting app data and enrolling again.
 - The two screens share one Android UID. Both modes share app storage. Only the decoy Gallery reads captured photos. For real separation, use a secondary Android user or guest where supported. Switch users through Android's own controls. A normal launcher cannot silently switch users by PIN.
@@ -57,6 +63,8 @@ An ordinary HOME app cannot intercept the system PIN, choose a profile based on 
 Notifications, Quick Settings, Recents, Settings, assistants, external links, other tasks and changing the default launcher can still expose real information or open apps. Configure notification privacy separately. Do not rely on this prototype for coercion resistance, concealing private data, or emergency calling. Use Android's emergency dialer. For dedicated managed devices, evaluate device-owner lock task mode with an explicit allowlist and recovery procedure.
 
 ## Device checks
+
+- Use different images for the home and lock screens. Check that only the home image appears behind the decoy shortcuts. Change it in Android settings and reopen the decoy. Try a live wallpaper and verify the PIN screen and app backgrounds remain opaque.
 
 - Test the camera permission prompt with denial and approval. Confirm that leaving the activity during the prompt locks the launcher.
 - Try both lenses, zoom and portrait and landscape shots. Check the photos in Dual Home after locking and reopening. Verify they do not appear in the system gallery. Test cancelling and confirming deletion.

@@ -48,17 +48,25 @@ internal fun Landscape(index: Int, modifier: Modifier) {
     }
 }
 
+internal fun usesHomeWallpaper(mode: Mode, shortcut: Shortcut?) =
+    mode == Mode.Decoy && shortcut == null
+
 @Composable
-fun Decoy(lock: () -> Unit) {
+internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lock: () -> Unit) {
     val state = remember { Everyday() }
-    var app by remember { mutableStateOf<Shortcut?>(null) }
-    val current = app
     var detail by remember { mutableIntStateOf(-1) }
-    fun back() { if (detail >= 0) detail = -1 else app = null }
+    fun back() { if (detail >= 0) detail = -1 else launch(null) }
     BackHandler(current != null) { back() }
     if (current == null) {
-        Box(Modifier.fillMaxSize()) {
-            Landscape(0, Modifier.matchParentSize())
+        // Shade the clock and dock for contrast, leaving the middle unobscured.
+        val shade = Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = .50f),
+            .28f to Color.Black.copy(alpha = .35f),
+            .48f to Color.Transparent,
+            .72f to Color.Black.copy(alpha = .36f),
+            1f to Color.Black.copy(alpha = .62f)
+        )
+        Box(Modifier.fillMaxSize().background(shade)) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val height = maxHeight
                 Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = height).padding(12.dp),
@@ -79,9 +87,9 @@ fun Decoy(lock: () -> Unit) {
                         format24Hour = format12Hour
                     } })
                     Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                    ShortcutRow(listOf(Shortcut.Feed, Shortcut.Chats, Shortcut.Gallery, Shortcut.Weather)) { app = it }
+                    ShortcutRow(listOf(Shortcut.Feed, Shortcut.Chats, Shortcut.Gallery, Shortcut.Weather)) { launch(it) }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = .14f)) {
-                        ShortcutRow(listOf(Shortcut.Phone, Shortcut.Messages, Shortcut.Chrome, Shortcut.Camera)) { app = it }
+                        ShortcutRow(listOf(Shortcut.Phone, Shortcut.Messages, Shortcut.Chrome, Shortcut.Camera)) { launch(it) }
                     }
                 }
             }
@@ -91,7 +99,7 @@ fun Decoy(lock: () -> Unit) {
     val context = LocalContext.current
     val roll = remember { CameraRoll(context.noBackupFilesDir.resolve("decoy-photos")) }
     if (current == Shortcut.Camera) {
-        Camera(roll, home = { back() }, gallery = { app = Shortcut.Gallery })
+        Camera(roll, home = { back() }, gallery = { launch(Shortcut.Gallery) })
         return
     }
     if (current == Shortcut.Gallery) {
@@ -103,7 +111,7 @@ fun Decoy(lock: () -> Unit) {
             lines.map { it.split('|') }.toList()
         }
     }
-    key(app, detail) {
+    key(current, detail) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             TextButton(onClick = { back() }) { Text(if (detail < 0) "‹  Home" else "‹  Back") }
