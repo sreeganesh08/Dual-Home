@@ -30,6 +30,6 @@ DECISIONS
 
 CURRENT PLAN OF ACTION
 o)add multiple fake apps like insta,whatsapp,camera,google chrome etc.
-o) allow the fake home to store pictures in the gallery app.
+o) allow the fake home to store pictures in the gallery app. (app functionality. alpha 2.1,2.2,..)
 o) find a method to import system data like wallpaper etc. from original homepage.
 0)
