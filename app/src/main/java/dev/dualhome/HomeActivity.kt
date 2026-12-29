@@ -90,7 +90,10 @@ class HomeActivity : ComponentActivity() {
                         BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                         when (mode) {
                             Mode.Locked -> PinPad { mode = it }
-                            Mode.Primary -> Drawer { epoch++ }
+                            Mode.Primary -> {
+                                val session = epoch
+                                Drawer({ session == epoch && mode == Mode.Primary }) { epoch++ }
+                            }
                             Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
                         }
                     }
@@ -180,7 +183,13 @@ private fun PinPad(unlock: (Mode) -> Unit) {
 }
 
 @Composable
-private fun Drawer(lock: () -> Unit) {
+private fun Drawer(active: () -> Boolean, lock: () -> Unit) {
+    var updating by remember { mutableStateOf(false) }
+    if (updating) {
+        BackHandler { updating = false }
+        Updates(active) { updating = false }
+        return
+    }
     val context = LocalContext.current
     val pm = context.packageManager
     val intent = remember { Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER) }
@@ -194,6 +203,7 @@ private fun Drawer(lock: () -> Unit) {
     Column(Modifier.safeDrawingPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("All apps", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            TextButton(onClick = { updating = true }) { Text("Updates") }
             TextButton(onClick = lock) { Text("Lock") }
         }
         if (apps == null) LinearProgressIndicator()

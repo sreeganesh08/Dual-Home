@@ -1,20 +1,32 @@
 # Dual Home
 
-[Download 2.2 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.2/DualHome-2.2.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.2/DualHome-2.2-source.zip) · [Checksums](downloads/v2.2/SHA256SUMS.txt)
+[Download 2.3 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3/DualHome-2.3.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3/DualHome-2.3-source.zip) · [Checksums](downloads/v2.3/SHA256SUMS.txt)
 
-Version 2.2 is a debug build. Wallpaper rendering, camera hardware and Android permission flows still need device testing.
+Version 2.3 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Home wallpaper in 2.2
+## Updating from the primary drawer
+
+Install 2.3 over 2.2 once using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+
+Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return with your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
+
+Only this screen connects to GitHub. GitHub receives normal HTTPS request data such as your IP address. Dual Home sends no PINs or photos. It downloads only from the fixed project path, compares the file size and SHA-256, checks the package, version and signing certificates against the installed app, and shares the APK with Android through a temporary read grant. The checksum comes from the same repository and is an integrity check. Android performs final signature verification.
+
+### Publishing a new update
+
+Keep the original signing key private and increment both the numeric version name and version code. Place the signed APK at `downloads/vVERSION/DualHome-VERSION.apk`. With Android build tools on PATH, run `python3 tools/update-feed.py VERSION "Short release notes"` from the repository checkout. Commit the APK, source archive, checksums and `downloads/latest.properties` together to main. The feed includes prereleases. Creating a GitHub release by itself does not change the feed.
+
+## Home wallpaper in 2.3
 
 The decoy home automatically shows the current Android home wallpaper. Change it in the phone’s wallpaper settings. No import, photo access or setup is needed. A personal photo used as wallpaper will also be visible to anyone who enters the decoy PIN.
 
 Android renders the wallpaper behind the shortcuts. Dual Home never reads or copies the image. The clock and dock have a dark gradient for contrast. One UI cropping, scrolling and live wallpaper effects can differ. The PIN screen, primary drawer and individual apps keep their own backgrounds.
 
-## Apps in 2.2
+## Apps in 2.3
 
 The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with custom icons and fictional content. They never connect to those services or ask for a login.
 
@@ -63,6 +75,8 @@ An ordinary HOME app cannot intercept the system PIN, choose a profile based on 
 Notifications, Quick Settings, Recents, Settings, assistants, external links, other tasks and changing the default launcher can still expose real information or open apps. Configure notification privacy separately. Do not rely on this prototype for coercion resistance, concealing private data, or emergency calling. Use Android's emergency dialer. For dedicated managed devices, evaluate device-owner lock task mode with an explicit allowlist and recovery procedure.
 
 ## Device checks
+
+- Confirm Updates is absent on the PIN screen and in the decoy. Check for updates from the primary drawer with and without connectivity. Leave during download and verify no installer starts. Test approval, cancellation and an upgrade with a newer signed build.
 
 - Use different images for the home and lock screens. Check that only the home image appears behind the decoy shortcuts. Change it in Android settings and reopen the decoy. Try a live wallpaper and verify the PIN screen and app backgrounds remain opaque.
 
