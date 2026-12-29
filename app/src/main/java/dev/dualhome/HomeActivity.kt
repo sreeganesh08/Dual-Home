@@ -71,31 +71,38 @@ class HomeActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                key(epoch) {
-                    var mode by remember { mutableStateOf(Mode.Locked) }
-                    var shortcut by remember { mutableStateOf<Shortcut?>(null) }
-                    val showWallpaper = usesHomeWallpaper(mode, shortcut)
-                    if (showWallpaper) {
-                        DisposableEffect(window) {
-                            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) }
-                        }
+            Launcher { unlock -> PinPad(unlock) }
+        }
+    }
+
+    @Composable
+    internal fun Launcher(keypad: @Composable ((Mode) -> Unit) -> Unit) {
+        MaterialTheme(colorScheme = darkColorScheme()) {
+            key(epoch) {
+                var mode by remember { mutableStateOf(Mode.Locked) }
+                var shortcut by remember { mutableStateOf<Shortcut?>(null) }
+                val showWallpaper = usesHomeWallpaper(mode, shortcut)
+                // Keep the effect in the same composition slot across shortcut transitions.
+                // Conditionally removing it made Compose reuse the Window as Surface content.
+                DisposableEffect(window, showWallpaper) {
+                    if (showWallpaper) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                    onDispose {
+                        if (showWallpaper) window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = if (showWallpaper) Color.Transparent else MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ) {
-                        BackHandler(enabled = mode != Mode.Locked) { epoch++ }
-                        when (mode) {
-                            Mode.Locked -> PinPad { mode = it }
-                            Mode.Primary -> {
-                                val session = epoch
-                                Drawer({ session == epoch && mode == Mode.Primary }) { epoch++ }
-                            }
-                            Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = if (showWallpaper) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    BackHandler(enabled = mode != Mode.Locked) { epoch++ }
+                    when (mode) {
+                        Mode.Locked -> keypad { mode = it }
+                        Mode.Primary -> {
+                            val session = epoch
+                            Drawer({ session == epoch && mode == Mode.Primary }) { epoch++ }
                         }
+                        Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
                     }
                 }
             }

@@ -1,16 +1,20 @@
 # Dual Home
 
-[Download 2.3 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3/DualHome-2.3.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3/DualHome-2.3-source.zip) · [Checksums](downloads/v2.3/SHA256SUMS.txt)
+[Download 2.3.1 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3.1/DualHome-2.3.1.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.3.1/DualHome-2.3.1-source.zip) · [Checksums](downloads/v2.3.1/SHA256SUMS.txt)
 
-Version 2.3 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
+Version 2.3.1 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
+## 2.3.1 shortcut crash fix
+
+Opening a decoy shortcut in 2.3 could crash the activity when Compose removed the wallpaper effect. The effect now stays in the composition and reacts to wallpaper visibility changes. The Android 15 Robolectric test reproduced the crash before the fix and now opens all eight shortcuts and returns home. It substitutes PIN entry and does not test Samsung One UI or physical camera hardware.
+
 ## Updating from the primary drawer
 
-Install 2.3 over 2.2 once using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+From 2.3, open Updates in the primary drawer to get the patch. On earlier versions install 2.3.1 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
 
 Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return with your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
 

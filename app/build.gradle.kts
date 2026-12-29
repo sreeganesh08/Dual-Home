@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "dev.dualhome"
     compileSdk = 35
+    testOptions.unitTests.isIncludeAndroidResources = true
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -16,8 +17,8 @@ android {
         applicationId = "dev.dualhome"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3"
+        versionCode = 6
+        versionName = "2.3.1"
     }
 }
 dependencies {
@@ -29,4 +30,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 }
