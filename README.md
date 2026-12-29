@@ -10,6 +10,10 @@ Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer.
 
 Use a test device or emulator running Android 9 or newer. This prerelease is debuggable. Keep real credentials and personal data off the test device.
 
+## Developer whiteboard
+
+[Open the whiteboard](WHITEBOARD.txt) to suggest ideas, pick up a task, or record a decision. Edit the file directly or propose a change through a pull request.
+
 ## Try it
 
 1. Open this folder in Android Studio with JDK 17, SDK Platform 35 and Android Build Tools 34.0.0. Build with `./gradlew testDebugUnitTest assembleDebug` or use Run. The debug APK is under `app/build/outputs/apk/debug/`.

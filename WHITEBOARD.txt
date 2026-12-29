@@ -1,0 +1,29 @@
+DUAL HOME / WHITEBOARD
+
+Drop rough ideas here. Add your @handle beside a task when you pick it up.
+This file is public. Keep real PINs, personal messages and keys out of it.
+
+WHAT SHOULD WE DO NEXT?
+
+Both PINs worked on Android 9. The notification shade exposed a test SMS,
+and Recents and Quick Settings let us reopen Settings from the decoy.
+See docs/emulator/Results.md for the test steps.
+
+Should the next build focus on testing One UI or explaining these limits
+during setup? Add your take below.
+
+POSSIBLE NEXT STEPS
+[ ] Repeat the privacy checks on a Galaxy M56 with test data. Note the
+    Android and One UI versions and whether the lock-screen shortcut works.
+[ ] Draft a short setup warning that explains what stays accessible.
+[ ] Test the cooldown after five wrong PINs, including after an app restart.
+
+IN PROGRESS
+- Move a task here with your @handle and any blockers.
+
+ROUGH IDEAS
+- What would make the four offline apps more useful?
+- ...
+
+DECISIONS
+- Add the date, what we agreed on, why, and a link to any issue or PR.
