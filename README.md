@@ -4,7 +4,20 @@ Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Test build
+## Offline apps in alpha 2
+
+The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with custom icons and fictional content. They never connect to those services or ask for a login.
+
+- **Instagram** shows a photo feed with story previews and likes.
+- **WhatsApp** has four conversations with preset replies. Nothing is sent.
+- **Camera** cycles through bundled scenes. Choose a zoom level and tap the shutter to add a picture to Gallery. Gallery keeps the last 24 shots until the launcher locks.
+- **Chrome** opens three offline articles with tabs and bookmarks.
+- **Weather** shows a fictional forecast with a temperature unit switch.
+- **Phone, Messages and Gallery** use local sample data. [Photo sources](docs/photos.md)
+
+Likes, replies, shots, tabs and bookmarks live only in the decoy session. The Android 9 emulator report below covers alpha 1.
+
+## Previous test build (alpha 1)
 
 [Download the debug APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.1/DualHome-debug.apk) · [Downloads and checksums](downloads/v1.0.0-alpha.1) · [Emulator results and evidence](docs/emulator/Results.md) · [Galaxy M56 setup](docs/emulator/Results.md#galaxy-m56-5g)
 
@@ -24,7 +37,7 @@ Use a test device or emulator running Android 9 or newer. This prerelease is deb
 ## Data boundaries
 
 - `HomeActivity.kt` registers the keypad and chooses one UI branch. Only the primary drawer queries launcher activities or starts another app. The manifest limits package discovery to a launcher intent query.
-- `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles are bundled constants and gallery images are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
+- `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles and sample photos are bundled with the app. Wallpapers are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
 - `Pins.kt` derives a verifier per PIN using PBKDF2-HMAC-SHA256 with 600,000 iterations and a shared random 16-byte enrollment salt so one derivation can be checked against both records. A non-exportable Android Keystore HMAC key signs the result. Both fixed-size comparisons run before choosing a mode. No PIN is intentionally persisted. Managed strings can remain in memory until garbage collection.
 - `Gate.kt` stores only the salt and two verifiers in internal no-backup storage. A separate preferences file counts failures. Five failures trigger a 30-second delay, repeated on each further failure until success. This local wall-clock limit is best effort. Clearing app data resets enrollment. Lost keys require resetting app data and enrolling again.
 - The two screens share one Android UID. Data separation here is by code and read-only fixtures. For real separation, use a secondary Android user or guest where supported. Switch users through Android's own controls. A normal launcher cannot silently switch users by PIN.
@@ -39,5 +52,5 @@ Notifications, Quick Settings, Recents, Settings, assistants, external links, ot
 
 - Confirm duplicate PINs and mismatched confirmations are rejected. Verify wrong PINs and cooldown across restarts.
 - Launch a real app from the primary drawer. Return Home and check the PIN prompt.
-- Open all four mock apps, navigate details and press Back. Confirm dialing does not start a call. Re-enter after locking and check that digits are cleared.
+- Open all eight mock apps, navigate details and press Back. Confirm dialing does not start a call. Re-enter after locking and check that digits are cleared.
 - Rotate, background, lock and resume the phone in both modes. Check Recents and notifications for what the system still exposes. Verify the original launcher can be restored.

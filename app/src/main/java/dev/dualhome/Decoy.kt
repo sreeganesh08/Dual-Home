@@ -17,9 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 
-private val labels = listOf("Phone", "Messages", "Browser", "Gallery")
-private val icons = listOf(Icons.Default.Call, Icons.Default.Email, Icons.Default.Search)
-private val colors = listOf(0xff17835e, 0xff4366df, 0xff097ca4, 0xffc34c65).map { Color(it) }
 private val stories = listOf(
     "Weekend walks" to "Follow the eastern shore from the boathouse. The path climbs through pines before opening onto a quiet overlook. Allow an hour for the round trip.",
     "Lemon pancakes" to "Whisk one egg with a cup of milk and the zest of a lemon. Fold in a cup of self-rising flour. Cook in butter until the edges turn golden.",
@@ -53,52 +50,38 @@ private fun Landscape(index: Int, modifier: Modifier) {
 
 @Composable
 fun Decoy(lock: () -> Unit) {
-    var app by remember { mutableIntStateOf(-1) }
+    val state = remember { Everyday() }
+    var app by remember { mutableStateOf<Shortcut?>(null) }
+    val current = app
     var detail by remember { mutableIntStateOf(-1) }
-    fun back() { if (detail >= 0) detail = -1 else app = -1 }
-    BackHandler(app >= 0) { back() }
-    if (app < 0) {
+    fun back() { if (detail >= 0) detail = -1 else app = null }
+    BackHandler(current != null) { back() }
+    if (current == null) {
         Box(Modifier.fillMaxSize()) {
             Landscape(0, Modifier.matchParentSize())
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
-                    Icon(Icons.Default.Lock, "Lock launcher")
-                }
-                AndroidView(factory = { ctx -> TextClock(ctx).apply {
-                    textSize = 60f
-                    setTextColor(android.graphics.Color.WHITE)
-                    format12Hour = "h:mm"
-                    format24Hour = "HH:mm"
-                } })
-                AndroidView(factory = { ctx -> TextClock(ctx).apply {
-                    textSize = 18f
-                    setTextColor(android.graphics.Color.WHITE)
-                    format12Hour = "EEEE, MMMM d"
-                    format24Hour = format12Hour
-                } })
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                    labels.forEachIndexed { i, label ->
-                        Column(Modifier.weight(1f).clickable { app = i },
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            val tile = Modifier.size(56.dp).background(colors[i], CircleShape).padding(14.dp)
-                            if (i == 3) {
-                                Canvas(tile) {
-                                    val d = size.width
-                                    drawCircle(Color.White, d * .11f, Offset(d * .72f, d * .23f))
-                                    drawPath(Path().apply {
-                                        moveTo(0f, d * .85f)
-                                        lineTo(d * .35f, d * .27f)
-                                        lineTo(d * .6f, d * .64f)
-                                        lineTo(d * .76f, d * .47f)
-                                        lineTo(d, d * .85f)
-                                        close()
-                                    }, Color.White)
-                                }
-                            } else Icon(icons[i], null, tile, tint = Color.White)
-                            Text(label, Modifier.padding(top = 8.dp), fontSize = 13.sp)
-                        }
+            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+                val height = maxHeight
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = height).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
+                        Icon(Icons.Default.Lock, "Lock launcher")
+                    }
+                    AndroidView(factory = { ctx -> TextClock(ctx).apply {
+                        textSize = 60f
+                        setTextColor(android.graphics.Color.WHITE)
+                        format12Hour = "h:mm"
+                        format24Hour = "HH:mm"
+                    } })
+                    AndroidView(factory = { ctx -> TextClock(ctx).apply {
+                        textSize = 18f
+                        setTextColor(android.graphics.Color.WHITE)
+                        format12Hour = "EEEE, MMMM d"
+                        format24Hour = format12Hour
+                    } })
+                    Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                    ShortcutRow(listOf(Shortcut.Feed, Shortcut.Chats, Shortcut.Gallery, Shortcut.Weather)) { app = it }
+                    Surface(shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = .14f)) {
+                        ShortcutRow(listOf(Shortcut.Phone, Shortcut.Messages, Shortcut.Chrome, Shortcut.Camera)) { app = it }
                     }
                 }
             }
@@ -115,9 +98,9 @@ fun Decoy(lock: () -> Unit) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             TextButton(onClick = { back() }) { Text(if (detail < 0) "‹  Home" else "‹  Back") }
-            Text(labels[app], style = MaterialTheme.typography.headlineLarge)
-            when (app) {
-                0 -> {
+            Text(current.title, style = MaterialTheme.typography.headlineLarge)
+            when (current) {
+                Shortcut.Phone -> {
                     var number by remember { mutableStateOf("") }
                     var offline by remember { mutableStateOf(false) }
                     contacts.forEach { row ->
@@ -139,7 +122,7 @@ fun Decoy(lock: () -> Unit) {
                         TextButton(onClick = { offline = false; number = number.dropLast(1) }) { Text("Delete") }
                     }
                 }
-                1 -> if (detail < 0) {
+                Shortcut.Messages -> if (detail < 0) {
                     contacts.forEachIndexed { i, row ->
                         ListItem(headlineContent = { Text(row[0]) }, supportingContent = { Text(row[2]) },
                             modifier = Modifier.clickable { detail = i })
@@ -150,38 +133,98 @@ fun Decoy(lock: () -> Unit) {
                     for (i in 1..2) {
                         Surface(Modifier.align(if (i == 1) Alignment.Start else Alignment.End),
                             shape = RoundedCornerShape(20.dp),
-                            color = if (i == 1) Color.DarkGray else colors[1]) {
+                            color = if (i == 1) Color.DarkGray else Shortcut.Messages.tint) {
                             Text(row[i], Modifier.padding(16.dp))
                         }
                     }
                 }
-                2 -> if (detail < 0) {
-                    Text("Reading list", style = MaterialTheme.typography.titleMedium)
-                    stories.forEachIndexed { i, story ->
-                        Card(onClick = { detail = i }, modifier = Modifier.fillMaxWidth()) {
-                            Landscape(i + 1, Modifier.fillMaxWidth().height(108.dp))
-                            Text(story.first, Modifier.padding(16.dp))
-                        }
-                    }
-                } else {
-                    Text("journal.example / article / ${detail + 1}")
-                    Landscape(detail + 1, Modifier.fillMaxWidth().height(180.dp))
-                    Text(stories[detail].first, style = MaterialTheme.typography.headlineSmall)
-                    Text(stories[detail].second)
+                Shortcut.Feed -> Feed(state, detail) { detail = it }
+                Shortcut.Chats -> Chats(state, detail) { detail = it }
+                Shortcut.Camera -> Camera(state) { app = Shortcut.Gallery }
+                Shortcut.Weather -> Weather()
+                Shortcut.Chrome -> Browser(state, detail) { detail = it }
+                Shortcut.Gallery -> Gallery(state, detail) { detail = it }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Gallery(state: Everyday, detail: Int, open: (Int) -> Unit) {
+    val pictures = state.shots + listOf(Shot(R.drawable.lake), Shot(R.drawable.dog), Shot(R.drawable.city))
+    if (detail >= 0) {
+        if (detail < pictures.size) {
+            Photo(pictures[detail], "Photo", Modifier.fillMaxWidth().aspectRatio(.88f))
+        } else Landscape(detail - pictures.size, Modifier.fillMaxWidth().aspectRatio(.8f))
+        return
+    }
+    Text("Pictures")
+    for (start in pictures.indices step 3) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { offset ->
+                val index = start + offset
+                val tile = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+                if (index < pictures.size) {
+                    Photo(pictures[index], "Photo ${index + 1}", tile.clickable { open(index) })
+                } else Spacer(tile)
+            }
+        }
+    }
+    Text("Wallpapers")
+    repeat(2) { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { col ->
+                val i = row * 3 + col
+                Landscape(i, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Open wallpaper ${i + 1}") { open(pictures.size + i) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun Browser(state: Everyday, detail: Int, open: (Int) -> Unit) {
+    val covers = listOf(R.drawable.lake, R.drawable.cakes, R.drawable.leaves)
+    var section by remember { mutableIntStateOf(0) }
+    Surface(shape = CircleShape, color = Color(0xff31363f)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, null)
+            Text(if (detail < 0) "Reading list" else "journal.example/read/${detail + 1}",
+                Modifier.weight(1f).padding(10.dp), fontSize = 14.sp)
+            if (detail >= 0) {
+                val saved = detail in state.bookmarks
+                IconToggleButton(checked = saved, onCheckedChange = {
+                    if (it) state.bookmarks.add(detail) else state.bookmarks.remove(detail)
+                }) {
+                    Icon(Icons.Default.Star, "Bookmark", tint = if (saved) Color(0xffffce63) else Color.Gray)
                 }
-                3 -> if (detail >= 0) {
-                    Landscape(detail, Modifier.fillMaxWidth().aspectRatio(.8f))
-                } else {
-                    Text("Wallpapers")
-                    repeat(3) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            repeat(2) { col ->
-                                val i = row * 2 + col
-                                Landscape(i, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClickLabel = "Open wallpaper ${i + 1}") { detail = i })
-                            }
-                        }
-                    }
+            }
+        }
+    }
+    if (detail >= 0) {
+        Photo(Shot(covers[detail]), stories[detail].first, Modifier.fillMaxWidth().height(205.dp))
+        Text(stories[detail].first, style = MaterialTheme.typography.headlineSmall)
+        Text(stories[detail].second, lineHeight = 26.sp)
+        return
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Discover", "Tabs (${state.tabs.size})", "Bookmarks").forEachIndexed { i, title ->
+            FilterChip(selected = section == i, onClick = { section = i }, label = { Text(title) })
+        }
+    }
+    val articles = when (section) {
+        1 -> state.tabs.toList()
+        2 -> state.bookmarks.toList()
+        else -> stories.indices.toList()
+    }
+    if (articles.isEmpty()) Text(if (section == 1) "Open an article to start a tab." else "Tap the star in an article to save it.")
+    for (i in articles) {
+        Card(onClick = { state.visit(i); open(i) }, modifier = Modifier.fillMaxWidth()) {
+            Photo(Shot(covers[i]), stories[i].first, Modifier.fillMaxWidth().height(114.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stories[i].first, Modifier.weight(1f).padding(16.dp))
+                if (section == 1) IconButton(onClick = { state.tabs.remove(i) }) {
+                    Icon(Icons.Default.Close, "Close tab")
                 }
             }
         }
