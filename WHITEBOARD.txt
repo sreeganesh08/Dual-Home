@@ -27,3 +27,9 @@ ROUGH IDEAS
 
 DECISIONS
 - Add the date, what we agreed on, why, and a link to any issue or PR.
+
+CURRENT PLAN OF ACTION
+o)add multiple fake apps like insta,whatsapp,camera,google chrome etc.
+o) allow the fake home to store pictures in the gallery app.
+o) find a method to import system data like wallpaper etc. from original homepage.
+0)
