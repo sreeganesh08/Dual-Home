@@ -1,25 +1,29 @@
 # Dual Home
 
-[Download Alpha 2 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.2/DualHome-alpha2.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.2/DualHome-alpha2-source.zip) · [Checksums](downloads/v1.0.0-alpha.2/SHA256SUMS.txt)
+[Download 2.1 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.1/DualHome-2.1.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.1/DualHome-2.1-source.zip) · [Checksums](downloads/v2.1/SHA256SUMS.txt)
 
-Alpha 2 is a debug build. Five unit tests passed. Device and emulator testing of this version is pending.
+Version 2.1 is a debug build. Camera hardware and Android permission flows still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Offline apps in alpha 2
+## Apps in 2.1
 
 The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with custom icons and fictional content. They never connect to those services or ask for a login.
 
 - **Instagram** shows a photo feed with story previews and likes.
 - **WhatsApp** has four conversations with preset replies. Nothing is sent.
-- **Camera** cycles through bundled scenes. Choose a zoom level and tap the shutter to add a picture to Gallery. Gallery keeps the last 24 shots until the launcher locks.
+- **Camera** uses CameraX for real photos. Open Camera, tap Allow camera, grant access while using the app, and press the shutter. Wait for “Saved to Gallery”. Flip and zoom controls depend on the device.
 - **Chrome** opens three offline articles with tabs and bookmarks.
 - **Weather** shows a fictional forecast with a temperature unit switch.
-- **Phone, Messages and Gallery** use local sample data. [Photo sources](docs/photos.md)
+- **Phone and Messages** use local sample data. **Gallery** also shows bundled pictures and wallpapers. [Photo sources](docs/photos.md)
 
-Likes, replies, shots, tabs and bookmarks live only in the decoy session. The Android 9 emulator report below covers alpha 1.
+**Camera photos persist after locking.** Anyone with the decoy PIN can view them. Open Gallery, select a camera photo and tap Delete to remove it permanently. Dual Home saves JPEGs in its internal no-backup directory. It does not import the phone’s photos or publish captures to Samsung Gallery. Clearing app data or uninstalling removes these photos. Keep the installed app when upgrading if you want to preserve its data.
+
+You can deny camera access and continue using the other shortcuts. If Android stops showing the prompt, open Settings → Apps → Dual Home → Permissions → Camera.
+
+Likes, replies, tabs and bookmarks live only in the decoy session. The Android 9 emulator report below covers alpha 1.
 
 ## Previous test build (alpha 1)
 
@@ -44,17 +48,20 @@ Use a test device or emulator running Android 9 or newer. This prerelease is deb
 - `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles and sample photos are bundled with the app. Wallpapers are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
 - `Pins.kt` derives a verifier per PIN using PBKDF2-HMAC-SHA256 with 600,000 iterations and a shared random 16-byte enrollment salt so one derivation can be checked against both records. A non-exportable Android Keystore HMAC key signs the result. Both fixed-size comparisons run before choosing a mode. No PIN is intentionally persisted. Managed strings can remain in memory until garbage collection.
 - `Gate.kt` stores only the salt and two verifiers in internal no-backup storage. A separate preferences file counts failures. Five failures trigger a 30-second delay, repeated on each further failure until success. This local wall-clock limit is best effort. Clearing app data resets enrollment. Lost keys require resetting app data and enrolling again.
-- The two screens share one Android UID. Data separation here is by code and read-only fixtures. For real separation, use a secondary Android user or guest where supported. Switch users through Android's own controls. A normal launcher cannot silently switch users by PIN.
+- The two screens share one Android UID. Both modes share app storage. Only the decoy Gallery reads captured photos. For real separation, use a secondary Android user or guest where supported. Switch users through Android's own controls. A normal launcher cannot silently switch users by PIN.
 
 ## Lock screen and escape routes
 
-An ordinary HOME app cannot intercept the system PIN, choose a profile based on it, or replace secure Keyguard. Android can resume the last foreground app on device unlock without ever displaying Home. The launcher discards its session on pause, recreation, or a new activity intent. This includes returning from another app. FLAG_SECURE requests capture protection for the launcher window only.
+An ordinary HOME app cannot intercept the system PIN, choose a profile based on it, or replace secure Keyguard. Android can resume the last foreground app on device unlock without ever displaying Home. The launcher discards its session on pause, recreation, or a new activity intent. The camera permission prompt can briefly pause the launcher without ending the session. Leaving the app during the prompt still locks it when the activity stops. FLAG_SECURE requests capture protection for the launcher window only.
 
 Notifications, Quick Settings, Recents, Settings, assistants, external links, other tasks and changing the default launcher can still expose real information or open apps. Configure notification privacy separately. Do not rely on this prototype for coercion resistance, concealing private data, or emergency calling. Use Android's emergency dialer. For dedicated managed devices, evaluate device-owner lock task mode with an explicit allowlist and recovery procedure.
 
 ## Device checks
 
+- Test the camera permission prompt with denial and approval. Confirm that leaving the activity during the prompt locks the launcher.
+- Try both lenses, zoom and portrait and landscape shots. Check the photos in Dual Home after locking and reopening. Verify they do not appear in the system gallery. Test cancelling and confirming deletion.
+
 - Confirm duplicate PINs and mismatched confirmations are rejected. Verify wrong PINs and cooldown across restarts.
 - Launch a real app from the primary drawer. Return Home and check the PIN prompt.
-- Open all eight mock apps, navigate details and press Back. Confirm dialing does not start a call. Re-enter after locking and check that digits are cleared.
+- Open all eight apps, navigate details and press Back. Confirm dialing does not start a call. Re-enter after locking and check that digits are cleared.
 - Rotate, background, lock and resume the phone in both modes. Check Recents and notifications for what the system still exposes. Verify the original launcher can be restored.

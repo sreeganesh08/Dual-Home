@@ -65,20 +65,14 @@ internal fun ShortcutRow(items: List<Shortcut>, launch: (Shortcut) -> Unit) {
     }
 }
 
-internal data class Shot(val image: Int, val zoom: Float = 1f)
+internal data class Shot(val image: Int)
 
 // A fresh instance belongs to one unlocked decoy session. No saved state or device storage.
 internal class Everyday {
-    val shots = mutableStateListOf<Shot>()
     val likes = mutableStateMapOf<Int, Boolean>()
     val replies = mutableStateMapOf<Int, String>()
     val bookmarks = mutableStateListOf<Int>()
     val tabs = mutableStateListOf<Int>()
-
-    fun capture(shot: Shot) {
-        shots.add(0, shot)
-        if (shots.size > 24) shots.removeAt(shots.lastIndex)
-    }
 
     fun visit(index: Int) {
         tabs.remove(index)
@@ -90,7 +84,7 @@ internal class Everyday {
 internal fun Photo(shot: Shot, description: String, modifier: Modifier) {
     Box(modifier.clip(RectangleShape)) {
         Image(painterResource(shot.image), description,
-            Modifier.matchParentSize().graphicsLayer(scaleX = shot.zoom, scaleY = shot.zoom),
+            Modifier.matchParentSize(),
             contentScale = ContentScale.Crop)
     }
 }
@@ -179,29 +173,6 @@ internal fun Chats(state: Everyday, detail: Int, open: (Int) -> Unit) {
             }
         }
     }
-}
-
-@Composable
-internal fun Camera(state: Everyday, gallery: () -> Unit) {
-    val scenes = listOf(R.drawable.city, R.drawable.dog, R.drawable.cakes, R.drawable.lake, R.drawable.coffee)
-    var scene by remember { mutableIntStateOf(0) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    val shot = Shot(scenes[scene], zoom)
-    Photo(shot, "Simulated viewfinder", Modifier.fillMaxWidth().heightIn(max = 390.dp).aspectRatio(.88f))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        for (z in listOf(1f, 2f, 3f)) {
-            FilterChip(selected = zoom == z, onClick = { zoom = z }, label = { Text("${z.toInt()}×") })
-        }
-    }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly) {
-        TextButton(onClick = gallery) { Text("Gallery") }
-        Box(Modifier.size(72.dp).semantics { contentDescription = "Capture photo" }
-            .clip(CircleShape).clickable { state.capture(shot) }
-            .border(3.dp, Color.White, CircleShape).padding(7.dp).background(Color.White, CircleShape))
-        TextButton(onClick = { scene = (scene + 1) % scenes.size }) { Text("Switch") }
-    }
-    Text("Photo  •  ${state.shots.size} in this session")
 }
 
 @Composable

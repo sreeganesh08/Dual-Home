@@ -25,8 +25,31 @@ import kotlinx.coroutines.*
 class HomeActivity : ComponentActivity() {
     private var epoch by mutableIntStateOf(0)
 
+    private var cameraPrompt = false
+
+    internal fun requestCamera(launch: () -> Unit) {
+        cameraPrompt = true
+        try {
+            launch()
+        } catch (error: RuntimeException) {
+            cameraPrompt = false
+            throw error
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cameraPrompt = false
+    }
+
+    override fun onStop() {
+        // Leaving the app during a permission dialog must still lock the launcher.
+        if (cameraPrompt) epoch++
+        super.onStop()
+    }
+
     override fun onPause() {
-        epoch++
+        if (!cameraPrompt) epoch++
         super.onPause()
     }
 

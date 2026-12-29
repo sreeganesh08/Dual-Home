@@ -24,7 +24,7 @@ private val stories = listOf(
 )
 
 @Composable
-private fun Landscape(index: Int, modifier: Modifier) {
+internal fun Landscape(index: Int, modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -89,6 +89,15 @@ fun Decoy(lock: () -> Unit) {
         return
     }
     val context = LocalContext.current
+    val roll = remember { CameraRoll(context.noBackupFilesDir.resolve("decoy-photos")) }
+    if (current == Shortcut.Camera) {
+        Camera(roll, home = { back() }, gallery = { app = Shortcut.Gallery })
+        return
+    }
+    if (current == Shortcut.Gallery) {
+        Gallery(roll) { back() }
+        return
+    }
     val contacts = remember {
         context.assets.open("everyday.txt").bufferedReader().useLines { lines ->
             lines.map { it.split('|') }.toList()
@@ -140,43 +149,10 @@ fun Decoy(lock: () -> Unit) {
                 }
                 Shortcut.Feed -> Feed(state, detail) { detail = it }
                 Shortcut.Chats -> Chats(state, detail) { detail = it }
-                Shortcut.Camera -> Camera(state) { app = Shortcut.Gallery }
+                Shortcut.Camera, Shortcut.Gallery -> Unit
                 Shortcut.Weather -> Weather()
                 Shortcut.Chrome -> Browser(state, detail) { detail = it }
-                Shortcut.Gallery -> Gallery(state, detail) { detail = it }
-            }
-        }
-    }
-}
 
-@Composable
-private fun Gallery(state: Everyday, detail: Int, open: (Int) -> Unit) {
-    val pictures = state.shots + listOf(Shot(R.drawable.lake), Shot(R.drawable.dog), Shot(R.drawable.city))
-    if (detail >= 0) {
-        if (detail < pictures.size) {
-            Photo(pictures[detail], "Photo", Modifier.fillMaxWidth().aspectRatio(.88f))
-        } else Landscape(detail - pictures.size, Modifier.fillMaxWidth().aspectRatio(.8f))
-        return
-    }
-    Text("Pictures")
-    for (start in pictures.indices step 3) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(3) { offset ->
-                val index = start + offset
-                val tile = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
-                if (index < pictures.size) {
-                    Photo(pictures[index], "Photo ${index + 1}", tile.clickable { open(index) })
-                } else Spacer(tile)
-            }
-        }
-    }
-    Text("Wallpapers")
-    repeat(2) { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(3) { col ->
-                val i = row * 3 + col
-                Landscape(i, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Open wallpaper ${i + 1}") { open(pictures.size + i) })
             }
         }
     }
