@@ -1,5 +1,9 @@
 # Dual Home
 
+[Download Alpha 2 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.2/DualHome-alpha2.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v1.0.0-alpha.2/DualHome-alpha2-source.zip) · [Checksums](downloads/v1.0.0-alpha.2/SHA256SUMS.txt)
+
+Alpha 2 is a debug build. Five unit tests passed. Device and emulator testing of this version is pending.
+
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
