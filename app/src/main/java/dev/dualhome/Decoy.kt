@@ -68,28 +68,39 @@ internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lock: () -> 
         )
         Box(Modifier.fillMaxSize().background(shade)) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-                val height = maxHeight
-                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = height).padding(12.dp),
+                val app = LocalContext.current
+                val grid = remember { HomeGrid.load(app) }
+                val rowHeight = ((maxHeight - 172.dp) / grid.rows).coerceAtLeast(92.dp)
+                val clock = grid.cells.take(grid.columns * 2).all { it == null }
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
                         Icon(Icons.Default.Lock, "Lock launcher")
                     }
-                    AndroidView(factory = { ctx -> TextClock(ctx).apply {
-                        textSize = 60f
-                        setTextColor(android.graphics.Color.WHITE)
-                        format12Hour = "h:mm"
-                        format24Hour = "HH:mm"
-                    } })
-                    AndroidView(factory = { ctx -> TextClock(ctx).apply {
-                        textSize = 18f
-                        setTextColor(android.graphics.Color.WHITE)
-                        format12Hour = "EEEE, MMMM d"
-                        format24Hour = format12Hour
-                    } })
-                    Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                    ShortcutRow(listOf(Shortcut.Feed, Shortcut.Chats, Shortcut.Gallery, Shortcut.Weather)) { launch(it) }
+                    if (clock) {
+                        Column(Modifier.heightIn(min = rowHeight * 2), verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            AndroidView(factory = { ctx -> TextClock(ctx).apply {
+                                textSize = 60f
+                                setTextColor(android.graphics.Color.WHITE)
+                                format12Hour = "h:mm"
+                                format24Hour = "HH:mm"
+                            } })
+                            AndroidView(factory = { ctx -> TextClock(ctx).apply {
+                                textSize = 18f
+                                setTextColor(android.graphics.Color.WHITE)
+                                format12Hour = "EEEE, MMMM d"
+                                format24Hour = format12Hour
+                            } })
+                        }
+                    }
+                    for (row in (if (clock) 2 else 0) until grid.rows) {
+                        Box(Modifier.heightIn(min = rowHeight), contentAlignment = Alignment.Center) {
+                            ShortcutRow(grid.cells.subList(row * grid.columns, (row + 1) * grid.columns)) { launch(it) }
+                        }
+                    }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = .14f)) {
-                        ShortcutRow(listOf(Shortcut.Phone, Shortcut.Messages, Shortcut.Chrome, Shortcut.Camera)) { launch(it) }
+                        ShortcutRow(grid.cells.takeLast(grid.dock)) { launch(it) }
                     }
                 }
             }

@@ -191,6 +191,12 @@ private fun PinPad(unlock: (Mode) -> Unit) {
 
 @Composable
 private fun Drawer(active: () -> Boolean, lock: () -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        BackHandler { editing = false }
+        LayoutEditor { editing = false }
+        return
+    }
     var updating by remember { mutableStateOf(false) }
     if (updating) {
         BackHandler { updating = false }
@@ -210,6 +216,7 @@ private fun Drawer(active: () -> Boolean, lock: () -> Unit) {
     Column(Modifier.safeDrawingPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("All apps", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            TextButton(onClick = { editing = true }) { Text("Layout") }
             TextButton(onClick = { updating = true }) { Text("Updates") }
             TextButton(onClick = lock) { Text("Lock") }
         }

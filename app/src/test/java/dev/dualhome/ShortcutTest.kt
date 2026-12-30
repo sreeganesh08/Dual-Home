@@ -30,6 +30,22 @@ class ShortcutTest {
         compose.onNodeWithText("Test unlock").performClick()
     }
 
+    @Test fun editAndSaveLayout() {
+        showLauncher(Mode.Primary)
+        compose.onNodeWithText("Layout").performClick()
+        compose.onNodeWithContentDescription("Columns 5").performClick()
+        compose.onNodeWithContentDescription("Dock 1").performClick()
+        compose.onNodeWithContentDescription("Row 1 column 5").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("All apps").assertExists()
+        assertEquals(Shortcut.Phone, HomeGrid.load(compose.activity).cells[4])
+        compose.onNodeWithText("Lock").performClick()
+        showLauncher(Mode.Decoy)
+        compose.onNodeWithText("Layout").assertDoesNotExist()
+        compose.onNodeWithText("Phone").assertIsDisplayed().performClick()
+        compose.onNodeWithText("‹  Home").assertIsDisplayed()
+    }
+
     @Test fun primaryDrawerRemainsOpaque() {
         showLauncher(Mode.Primary)
         compose.onNodeWithText("Updates").assertIsDisplayed()

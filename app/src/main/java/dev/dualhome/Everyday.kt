@@ -28,15 +28,16 @@ internal enum class Shortcut(val title: String, val tint: Color) {
 }
 
 @Composable
-internal fun ShortcutRow(items: List<Shortcut>, launch: (Shortcut) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+internal fun ShortcutRow(items: List<Shortcut?>, launch: (Shortcut) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         for (item in items) {
+            if (item == null) { Spacer(Modifier.weight(1f)); continue }
             Column(Modifier.weight(1f).clickable { launch(item) },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 val background = if (item == Shortcut.Feed)
                     Brush.linearGradient(listOf(Color(0xff7935e3), Color(0xffea3762), Color(0xffffbc44)))
                 else Brush.verticalGradient(listOf(lerp(item.tint, Color.White, .19f), item.tint))
-                Box(Modifier.size(54.dp).background(background, RoundedCornerShape(18.dp)),
+                Box(Modifier.size(if (items.size > 4) 46.dp else 54.dp).background(background, RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center) {
                     when (item) {
                         Shortcut.Camera, Shortcut.Feed -> {
@@ -59,7 +60,7 @@ internal fun ShortcutRow(items: List<Shortcut>, launch: (Shortcut) -> Unit) {
                         }, null, Modifier.size(29.dp), tint = Color.White)
                     }
                 }
-                Text(item.title, Modifier.padding(top = 5.dp), color = Color.White, fontSize = 12.sp)
+                Text(item.title, Modifier.padding(top = 5.dp), color = Color.White, fontSize = if (items.size > 4) 10.sp else 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }
