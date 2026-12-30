@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Dual Home · Layout Studio</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="brand"><i></i>Dual Home</div><span class="sub">Layout Studio</span><span class="version">2.6</span><div class="push"></div>
+<button id="open">Open JSON</button><input hidden type="file" id="json" accept=".json">
+<button id="export" class="primary">↓ &nbsp; Export layout</button></header>
+<main>
+<aside>
+<h2>Reference</h2>
+<button id="upload"><b>＋</b> Choose screenshot</button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp">
+<p id="hint">Use a full portrait screenshot. It stays in this tab.</p>
+<div class="line"><label for="fade">Opacity</label><output id="opacity">65%</output></div>
+<input type="range" id="fade" value="65" disabled>
+<button id="remove" hidden>Remove screenshot</button>
+<hr><div class="line"><h2>Shortcuts</h2><small>8 apps</small></div>
+<div id="list"></div>
+</aside>
+<section>
+<div class="tools"><button id="undo" disabled>↶ Undo</button><button id="reset">Reset</button><button id="preview">▷ Preview</button></div>
+<div id="phone"><img id="ref" alt="" hidden><div id="icons"></div></div>
+<div class="caption" id="caption">Drag icons to position • Arrow keys to fine-tune</div>
+</section>
+<aside>
+<h2>Placement</h2>
+<div id="current"></div>
+<div class="line"><label>X (%)<input type="number" id="x" min="10" max="90" step=".1"></label><label>Y (%)<input type="number" id="y" min="10" max="89" step=".1"></label></div>
+<label class="check"><input type="checkbox" id="dock"> In dock</label>
+<button id="space">Space dock evenly</button>
+<hr><h2>Folder</h2>
+<select id="merge" aria-label="Group with"></select><button id="split" hidden>Ungroup folder</button>
+<hr><div class="line"><h2>Icon size</h2><output id="scale"></output></div>
+<input id="size" type="range" min="12" max="18" step=".5" aria-label="Icon size">
+<p>Size and positions use percentages of your screen. Dock icons hide their labels.</p>
+<hr><h2>On your phone</h2>
+<p>Send the JSON to your phone. Enter your primary PIN and choose <strong>Layout → Import desktop layout</strong>. Unlock again to review and save.</p>
+</aside>
+</main>
+<div id="notice" role="status" hidden></div>
+<script src="studio.js"></script></body></html>
