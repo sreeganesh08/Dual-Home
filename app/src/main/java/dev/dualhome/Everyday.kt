@@ -28,38 +28,43 @@ internal enum class Shortcut(val title: String, val tint: Color) {
 }
 
 @Composable
+internal fun AppBadge(item: Shortcut, side: Dp) {
+    val background = if (item == Shortcut.Feed)
+        Brush.linearGradient(listOf(Color(0xff7935e3), Color(0xffea3762), Color(0xffffbc44)))
+    else Brush.verticalGradient(listOf(lerp(item.tint, Color.White, .19f), item.tint))
+    Box(Modifier.size(side).background(background, RoundedCornerShape(33)),
+        contentAlignment = Alignment.Center) {
+        when (item) {
+            Shortcut.Camera, Shortcut.Feed -> {
+                val cameraHeight = if (item == Shortcut.Feed) (side * (30f/54)) else (side * (24f/54))
+                Box(Modifier.size((side * (30f/54)), cameraHeight).border((side * (2f/54)), Color.White, RoundedCornerShape((side * (8f/54))))) {
+                    Box(Modifier.align(Alignment.Center).size((side * (15f/54))).border((side * (2f/54)), Color.White, CircleShape))
+                    Box(Modifier.align(Alignment.TopEnd).padding((side * (5f/54))).size((side * (3f/54))).background(Color.White, CircleShape))
+                }
+            }
+            Shortcut.Chats -> Box(Modifier.size((side * (32f/54))).background(Color.White,
+                RoundedCornerShape((side * (18f/54)), (side * (18f/54)), (side * (18f/54)), (side * (3f/54)))), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Call, null, Modifier.size((side * (19f/54))), tint = item.tint)
+            }
+            Shortcut.Weather -> Text("☀", fontSize = (side.value * .56f).sp, color = Color(0xffffe79d))
+            Shortcut.Gallery -> Text("✿", fontSize = (side.value * .6f).sp, color = Color.White)
+            else -> Icon(when (item) {
+                Shortcut.Phone -> Icons.Default.Call
+                Shortcut.Messages -> Icons.Default.Email
+                else -> Icons.Default.Search
+            }, null, Modifier.size((side * (29f/54))), tint = Color.White)
+        }
+    }
+}
+
+@Composable
 internal fun ShortcutRow(items: List<Shortcut?>, launch: (Shortcut) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         for (item in items) {
             if (item == null) { Spacer(Modifier.weight(1f)); continue }
             Column(Modifier.weight(1f).clickable { launch(item) },
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                val background = if (item == Shortcut.Feed)
-                    Brush.linearGradient(listOf(Color(0xff7935e3), Color(0xffea3762), Color(0xffffbc44)))
-                else Brush.verticalGradient(listOf(lerp(item.tint, Color.White, .19f), item.tint))
-                Box(Modifier.size(if (items.size > 4) 46.dp else 54.dp).background(background, RoundedCornerShape(18.dp)),
-                    contentAlignment = Alignment.Center) {
-                    when (item) {
-                        Shortcut.Camera, Shortcut.Feed -> {
-                            val side = if (item == Shortcut.Feed) 30.dp else 24.dp
-                            Box(Modifier.size(30.dp, side).border(2.dp, Color.White, RoundedCornerShape(8.dp))) {
-                                Box(Modifier.align(Alignment.Center).size(15.dp).border(2.dp, Color.White, CircleShape))
-                                Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(3.dp).background(Color.White, CircleShape))
-                            }
-                        }
-                        Shortcut.Chats -> Box(Modifier.size(32.dp).background(Color.White,
-                            RoundedCornerShape(18.dp, 18.dp, 18.dp, 3.dp)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Call, null, Modifier.size(19.dp), tint = item.tint)
-                        }
-                        Shortcut.Weather -> Text("☀", fontSize = 30.sp, color = Color(0xffffe79d))
-                        Shortcut.Gallery -> Text("✿", fontSize = 32.sp, color = Color.White)
-                        else -> Icon(when (item) {
-                            Shortcut.Phone -> Icons.Default.Call
-                            Shortcut.Messages -> Icons.Default.Email
-                            else -> Icons.Default.Search
-                        }, null, Modifier.size(29.dp), tint = Color.White)
-                    }
-                }
+                AppBadge(item, if (items.size > 4) 46.dp else 54.dp)
                 Text(item.title, Modifier.padding(top = 5.dp), color = Color.White, fontSize = if (items.size > 4) 10.sp else 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }

@@ -30,9 +30,41 @@ class ShortcutTest {
         compose.onNodeWithText("Test unlock").performClick()
     }
 
+    // Exported in Chromium from editor/studio.js with Instagram and WhatsApp grouped.
+    private val desktop = """{"format":"dualhome-1","size":16,"items":[{"apps":["Feed","Chats"],"x":15.5,"y":10.3,"dock":false},{"apps":["Gallery"],"x":38.5,"y":57,"dock":false},{"apps":["Messages"],"x":61.5,"y":57,"dock":false},{"apps":["Weather"],"x":84.5,"y":10.3,"dock":false},{"apps":["Phone"],"x":19,"y":88.8,"dock":true},{"apps":["Chrome"],"x":50,"y":88.8,"dock":true},{"apps":["Camera"],"x":81,"y":88.8,"dock":true}]}"""
+
+    @Test fun rejectInvalidDesktopLayouts() {
+        assertEquals(7, DesktopLayout.parse(desktop)?.items?.size)
+        for (bad in listOf("{}", desktop.replace("Chats", "Phone"), desktop.replace("Phone", "Unknown"),
+            desktop.replace("15.5", "-2"), desktop.replace("38.5", "61.5"), desktop.repeat(30))) {
+            assertEquals(null, DesktopLayout.parse(bad))
+        }
+    }
+
+    @Test fun importDesktopAndLaunchFolder() {
+        val activity = compose.activity
+        val uri = android.net.Uri.parse("content://files/layout.json")
+        org.robolectric.Shadows.shadowOf(activity.contentResolver).registerInputStream(uri, desktop.byteInputStream())
+        compose.runOnUiThread { activity.setContent { MaterialTheme { DesktopReview(activity, uri) {} } } }
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Folder").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(null, DesktopLayout.load(activity))
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(DesktopLayout.parse(desktop), DesktopLayout.load(activity))
+        showLauncher(Mode.Decoy)
+        checkWallpaper(true)
+        compose.onNodeWithContentDescription("Folder").performClick()
+        compose.onNodeWithText("WhatsApp").performClick()
+        checkWallpaper(false)
+        compose.onNodeWithText("‹  Home").performClick()
+        compose.onNodeWithContentDescription("Camera").assertIsDisplayed()
+        compose.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Test unlock").assertExists()
+    }
+
     @Test fun editAndSaveLayout() {
         showLauncher(Mode.Primary)
         compose.onNodeWithText("Layout").performClick()
+        compose.onNodeWithText("Import desktop layout").assertIsDisplayed()
         compose.onNodeWithText("Import screenshot").assertIsDisplayed()
         compose.onNodeWithContentDescription("Columns 5").performClick()
         compose.onNodeWithContentDescription("Dock 1").performScrollTo().performClick()

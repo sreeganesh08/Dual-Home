@@ -69,10 +69,10 @@ internal data class HomeGrid(val columns: Int, val rows: Int, val dock: Int, val
     }
 }
 
-private fun Context.layoutPrefs() = getSharedPreferences("home_layout", Context.MODE_PRIVATE)
+internal fun Context.layoutPrefs() = getSharedPreferences("home_layout", Context.MODE_PRIVATE)
 
 @Composable
-internal fun LayoutEditor(image: Uri?, consume: () -> Unit, pick: () -> Unit, close: () -> Unit) {
+internal fun LayoutEditor(image: Uri?, consume: () -> Unit, pick: () -> Unit, pickDesktop: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     var grid by remember { mutableStateOf(HomeGrid.load(context)) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -97,9 +97,15 @@ internal fun LayoutEditor(image: Uri?, consume: () -> Unit, pick: () -> Unit, cl
             Text("Home layout", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = close) { Text("Cancel") }
             Button(enabled = image == null, onClick = {
-                context.layoutPrefs().edit().putString("grid", grid.encode()).apply()
+                context.layoutPrefs().edit().remove("desktop").putString("grid", grid.encode()).apply()
                 close()
             }) { Text("Save") }
+        }
+        if (context.layoutPrefs().contains("desktop")) {
+            Text("Desktop layout active. Saving the grid below switches back to grid mode.")
+        }
+        FilledTonalButton(onClick = pickDesktop, enabled = image == null, modifier = Modifier.fillMaxWidth()) {
+            Text("Import desktop layout")
         }
         OutlinedButton(onClick = pick, enabled = image == null, modifier = Modifier.fillMaxWidth()) {
             Text(if (image == null) "Import screenshot" else "Reading grid…")

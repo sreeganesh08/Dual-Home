@@ -67,7 +67,11 @@ internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lock: () -> 
             1f to Color.Black.copy(alpha = .62f)
         )
         Box(Modifier.fillMaxSize().background(shade)) {
-            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val context = LocalContext.current
+            val desktop = remember { DesktopLayout.load(context) }
+            if (desktop != null) {
+                DesktopHome(desktop) { launch(it) }
+            } else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val app = LocalContext.current
                 val grid = remember { HomeGrid.load(app) }
                 val rowHeight = ((maxHeight - 168.dp) / grid.rows).coerceAtLeast(84.dp)

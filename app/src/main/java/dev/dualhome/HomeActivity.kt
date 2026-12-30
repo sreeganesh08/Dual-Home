@@ -33,6 +33,11 @@ class HomeActivity : ComponentActivity() {
 
     // Picker pauses lock the launcher as usual. Only a new primary session can review the result.
     private var pendingImage by mutableStateOf<Uri?>(null)
+    private var desktopFile by mutableStateOf<Uri?>(null)
+    private val desktopPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) {
+        desktopFile = it
+        pendingImage = null
+    }
     private val picker = registerForActivityResult(PickVisualMedia()) { uri -> pendingImage = uri }
 
     private var cameraPrompt = false
@@ -105,12 +110,13 @@ class HomeActivity : ComponentActivity() {
                     BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                     when (mode) {
                         Mode.Locked -> keypad {
-                            if (it != Mode.Primary) pendingImage = null
+                            if (it != Mode.Primary) { pendingImage = null; desktopFile = null }
                             mode = it
                         }
                         Mode.Primary -> {
                             val session = epoch
-                            Drawer(pendingImage, { pendingImage = null }, {
+                            Drawer(pendingImage, desktopFile, { desktopPicker.launch(arrayOf("*/*")) },
+                                { pendingImage = null; desktopFile = null }, {
                                 picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                             }, { session == epoch && mode == Mode.Primary }) { epoch++ }
                         }
@@ -202,12 +208,17 @@ private fun PinPad(unlock: (Mode) -> Unit) {
 }
 
 @Composable
-private fun Drawer(image: Uri?, consume: () -> Unit, pick: () -> Unit, active: () -> Boolean, lock: () -> Unit) {
+private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume: () -> Unit, pick: () -> Unit, active: () -> Boolean, lock: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
+    if (desktop != null) {
+        BackHandler { consume(); editing = false }
+        DesktopReview(LocalContext.current, desktop) { consume(); editing = false }
+        return
+    }
     LaunchedEffect(image) { if (image != null) editing = true }
     if (editing || image != null) {
         BackHandler { consume(); editing = false }
-        LayoutEditor(image, consume, pick) { consume(); editing = false }
+        LayoutEditor(image, consume, pick, pickDesktop) { consume(); editing = false }
         return
     }
     var updating by remember { mutableStateOf(false) }
