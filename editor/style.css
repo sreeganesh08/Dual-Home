@@ -1,0 +1,53 @@
+*{box-sizing:border-box}
+:root{font:14px system-ui,sans-serif;color:#222535;--ink:#5943cc;--border:#e4e4ed;accent-color:var(--ink)}
+body{margin:0}
+header,.brand,.line,.tools,.check,#current,button{display:flex;align-items:center;gap:10px}
+header{height:72px;padding:0 26px;border-bottom:1px solid var(--border)}
+.brand{font-size:20px;letter-spacing:-.8px;font-weight:750}
+.brand i{width:34px;height:34px;border-radius:11px;background:#604adb;display:grid;place-items:center}
+.brand i:before{content:"";width:11px;height:14px;border:2px solid white;border-radius:4px;box-shadow:4px 4px #b6abff;transform:translate(-2px,-2px)}
+.sub{border-left:1px solid var(--border);padding-left:18px;margin-left:10px;color:#585870}
+.version,small,output{font-size:12px;background:#f0edff;color:var(--ink);padding:3px 8px;border-radius:6px;font-weight:600}
+.push{flex:1}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=number]{border:1px solid #dcdce7;border-radius:9px;background:white;padding:10px 14px;cursor:pointer;font-weight:550;font-size:13px;justify-content:center}
+button:hover:not(:disabled),#list .chosen{background:#f1eeff;color:var(--ink);border-color:#c4bafa}
+button:disabled{opacity:.5;cursor:default}
+button.primary,button.primary:hover:not(:disabled){background:var(--ink);color:white;border-color:transparent}
+main{display:grid;grid-template-columns:258px minmax(360px,1fr) 275px}
+aside{padding:22px;max-height:calc(100vh - 72px);overflow:auto}
+aside>button,select,input{width:100%}
+h2{font-size:15px;letter-spacing:-.25px;margin:0 0 16px}
+.line h2{margin:0}
+.line{justify-content:space-between}
+#upload{border:1.5px dashed #bdb3ed;padding:17px 0;color:var(--ink);background:#faf9ff}
+p,.caption{color:#64677b;font-size:12.5px;line-height:1.55}
+hr{border:0;border-top:1px solid var(--border);margin:22px 0}
+input[type=range]{margin:14px 0 8px;height:5px}
+input[type=number]{margin-top:6px;font-weight:500;cursor:text}
+label{font-size:12px;color:#55586c}
+.check{margin:16px 0;font-size:14px;color:inherit}
+input[type=checkbox]{margin:0;width:16px;height:16px}
+#list{margin-top:12px}
+#list button,#current{width:100%;justify-content:flex-start;border-color:transparent;padding:7px 8px;margin-bottom:3px}
+#current{font-weight:600;margin-bottom:10px;padding:0 0 5px}
+#merge,#split{margin-top:5px}
+section{min-height:calc(100vh - 72px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(#d9d9e8 .9px,transparent 1px) 0 0/16px 16px,#f3f3f9;padding:16px}
+.tools{background:#fff;border-radius:12px;box-shadow:0 2px 10px #1915390d;padding:4px;gap:2px}
+.tools button{border-color:transparent;padding:7px 14px}
+#phone{height:clamp(480px,calc(100vh - 212px),900px);aspect-ratio:9/19.5;border-radius:30px;box-shadow:0 0 0 6px #171525,0 15px 36px #25214135;position:relative;overflow:hidden;background:center/cover url(sky.svg);container-type:inline-size;user-select:none}
+#ref,#icons{position:absolute;inset:0;width:100%;height:100%}
+#ref{pointer-events:none;opacity:.65}
+.tile{position:absolute;transform:translate(-50%,-50%);touch-action:none;cursor:grab;color:white;outline:none}
+.tile.active,.tile:focus-visible{outline:2px solid white;outline-offset:4px;border-radius:32%;z-index:1}
+.tile:active{cursor:grabbing}
+.tile span{position:absolute;top:109%;left:50%;transform:translateX(-50%);text-shadow:0 1px 4px #000;font-size:3.35cqw;white-space:nowrap}
+.badge{width:28px;height:28px;border-radius:32%;display:grid;place-items:center;color:white;font-size:17px;flex-shrink:0}
+.tile>.badge{width:100%;height:100%;font-size:6.4cqw}
+.badge svg{width:62%;height:62%;fill:currentColor}
+.folder{background:#393650cf;grid-template-columns:1fr 1fr;gap:8%;padding:10%}
+.folder .badge{width:100%;height:100%;font-size:45%}
+#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:14px 20px;background:#272642;color:white;border-radius:10px;z-index:5}
+[hidden]{display:none!important}
+@media(max-width:930px){main{grid-template-columns:200px 1fr 210px}aside{padding:12px}#phone{height:min(64vh,585px)}}
+@media(max-width:730px){main{display:flex;flex-direction:column}section{order:-1;min-height:0}aside{max-height:none}header{padding:8px;gap:4px}.sub,.version,.brand i{display:none}.brand{font-size:16px}header button{padding:9px}#phone{height:min(65vh,560px)}}
