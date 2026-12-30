@@ -70,11 +70,11 @@ internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lock: () -> 
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val app = LocalContext.current
                 val grid = remember { HomeGrid.load(app) }
-                val rowHeight = ((maxHeight - 172.dp) / grid.rows).coerceAtLeast(92.dp)
+                val rowHeight = ((maxHeight - 168.dp) / grid.rows).coerceAtLeast(84.dp)
                 val clock = grid.cells.take(grid.columns * 2).all { it == null }
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
+                    if (clock) IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
                         Icon(Icons.Default.Lock, "Lock launcher")
                     }
                     if (clock) {
@@ -98,6 +98,9 @@ internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lock: () -> 
                         Box(Modifier.heightIn(min = rowHeight), contentAlignment = Alignment.Center) {
                             ShortcutRow(grid.cells.subList(row * grid.columns, (row + 1) * grid.columns)) { launch(it) }
                         }
+                    }
+                    if (!clock) IconButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
+                        Icon(Icons.Default.Lock, "Lock launcher")
                     }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = .14f)) {
                         ShortcutRow(grid.cells.takeLast(grid.dock)) { launch(it) }

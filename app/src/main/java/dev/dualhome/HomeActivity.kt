@@ -1,6 +1,9 @@
 package dev.dualhome
 
 import android.content.*
+import android.net.Uri
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
@@ -27,6 +30,10 @@ import kotlinx.coroutines.*
 
 class HomeActivity : ComponentActivity() {
     private var epoch by mutableIntStateOf(0)
+
+    // Picker pauses lock the launcher as usual. Only a new primary session can review the result.
+    private var pendingImage by mutableStateOf<Uri?>(null)
+    private val picker = registerForActivityResult(PickVisualMedia()) { uri -> pendingImage = uri }
 
     private var cameraPrompt = false
 
@@ -97,10 +104,15 @@ class HomeActivity : ComponentActivity() {
                 ) {
                     BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                     when (mode) {
-                        Mode.Locked -> keypad { mode = it }
+                        Mode.Locked -> keypad {
+                            if (it != Mode.Primary) pendingImage = null
+                            mode = it
+                        }
                         Mode.Primary -> {
                             val session = epoch
-                            Drawer({ session == epoch && mode == Mode.Primary }) { epoch++ }
+                            Drawer(pendingImage, { pendingImage = null }, {
+                                picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                            }, { session == epoch && mode == Mode.Primary }) { epoch++ }
                         }
                         Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
                     }
@@ -190,11 +202,12 @@ private fun PinPad(unlock: (Mode) -> Unit) {
 }
 
 @Composable
-private fun Drawer(active: () -> Boolean, lock: () -> Unit) {
+private fun Drawer(image: Uri?, consume: () -> Unit, pick: () -> Unit, active: () -> Boolean, lock: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
-    if (editing) {
-        BackHandler { editing = false }
-        LayoutEditor { editing = false }
+    LaunchedEffect(image) { if (image != null) editing = true }
+    if (editing || image != null) {
+        BackHandler { consume(); editing = false }
+        LayoutEditor(image, consume, pick) { consume(); editing = false }
         return
     }
     var updating by remember { mutableStateOf(false) }

@@ -1,19 +1,27 @@
 # Dual Home
 
-[Download 2.4 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.4/DualHome-2.4.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.4/DualHome-2.4-source.zip) · [Checksums](downloads/v2.4/SHA256SUMS.txt)
+[Download 2.5 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.5/DualHome-2.5.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.5/DualHome-2.5-source.zip) · [Checksums](downloads/v2.5/SHA256SUMS.txt)
 
-Version 2.4 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
+Version 2.5 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Matching the One UI Home layout in 2.4
+## Screenshot import in 2.5
+
+Enter the primary PIN and choose **Layout → Import screenshot**. Select an uncropped portrait home screen with several visible icons. The picker locks Dual Home and discards unsaved edits. Enter the primary PIN again to review the suggested layout. Tap two cells to move or swap shortcuts. **Save** applies the layout and **Cancel** leaves your saved grid unchanged.
+
+Dual Home estimates the spacing of repeated icon outlines and guesses shortcut identities from colors. It fills unmatched positions with the remaining supported shortcuts. Sparse pages, themed icons, badges, busy wallpapers and widgets can cause mistakes. Check the preview before saving. The grid matches logical cells, so spacing may differ from One UI.
+
+Analysis runs locally. Dual Home saves only grid settings and shortcut positions. It never uploads or saves the screenshot, copies notification badges or recreates real apps, folders or widgets.
+
+## Manual layout
 
 Android displays the current home wallpaper automatically. One UI Home keeps its grid, folders, widgets and icon locations private. Dual Home can reproduce a single page manually without new permissions.
 
 1. On Samsung, open **Settings → Home screen → Home screen grid** and note the columns and rows.
-2. In Dual Home enter the primary PIN and open **Layout**. Choose 4–6 columns, 5–7 rows and 4–6 dock slots.
+2. In Dual Home enter the primary PIN and open **Layout**. Choose 4–6 columns, 5–7 rows and 3–6 dock slots.
 3. Tap one of the eight shortcuts and then an empty space to move it. Tap an occupied space to swap. The clock appears when the top two rows are empty.
 4. Tap **Save**, then **Lock** and enter the second PIN. Changes stay on this device. Cancel or Back discards unsaved changes.
 
@@ -21,7 +29,7 @@ Resizing keeps rows aligned to the bottom. Shortcuts that no longer fit move to 
 
 ## Updating from the primary drawer
 
-On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.4 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.5 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
 
 Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return with your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
 
@@ -31,13 +39,13 @@ Only this screen connects to GitHub. GitHub receives normal HTTPS request data s
 
 Keep the original signing key private and increment both the numeric version name and version code. Place the signed APK at `downloads/vVERSION/DualHome-VERSION.apk`. With Android build tools on PATH, run `python3 tools/update-feed.py VERSION "Short release notes"` from the repository checkout. Commit the APK, source archive, checksums and `downloads/latest.properties` together to main. The feed includes prereleases. Creating a GitHub release by itself does not change the feed.
 
-## Home wallpaper in 2.4
+## Home wallpaper in 2.5
 
 The decoy home automatically shows the current Android home wallpaper. Change it in the phone’s wallpaper settings. No import, photo access or setup is needed. A personal photo used as wallpaper will also be visible to anyone who enters the decoy PIN.
 
 Android renders the wallpaper behind the shortcuts. Dual Home never reads or copies the image. The clock and dock have a dark gradient for contrast. One UI cropping, scrolling and live wallpaper effects can differ. The PIN screen, primary drawer and individual apps keep their own backgrounds.
 
-## Apps in 2.4
+## Apps in 2.5
 
 The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with custom icons and fictional content. They never connect to those services or ask for a login.
 

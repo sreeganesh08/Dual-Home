@@ -1,6 +1,9 @@
 package dev.dualhome
 
 import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,7 +21,7 @@ import androidx.compose.ui.unit.sp
 // Rows count the home page only. The last row of cells is the independent dock.
 internal data class HomeGrid(val columns: Int, val rows: Int, val dock: Int, val cells: List<Shortcut?>) {
     init {
-        require(columns in 4..6 && rows in 5..7 && dock in 4..6)
+        require(columns in 4..6 && rows in 5..7 && dock in 3..6)
         require(cells.size == columns * rows + dock)
         require(cells.filterNotNull().let { it.size == Shortcut.entries.size && it.containsAll(Shortcut.entries) })
     }
@@ -69,7 +72,7 @@ internal data class HomeGrid(val columns: Int, val rows: Int, val dock: Int, val
 private fun Context.layoutPrefs() = getSharedPreferences("home_layout", Context.MODE_PRIVATE)
 
 @Composable
-internal fun LayoutEditor(close: () -> Unit) {
+internal fun LayoutEditor(image: Uri?, consume: () -> Unit, pick: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     var grid by remember { mutableStateOf(HomeGrid.load(context)) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -77,19 +80,35 @@ internal fun LayoutEditor(close: () -> Unit) {
         selected = null
         grid = next
     }
+    var message by remember { mutableStateOf("Choose a full portrait screenshot. Enter your primary PIN again to review it. Unsaved edits will be lost.") }
+    LaunchedEffect(image) {
+        if (image != null) {
+            val result = withContext(Dispatchers.Default) { readLayout(context, image) }
+            message = if (result == null) "Couldn’t detect a grid. Try an uncropped home screen or adjust the layout manually."
+            else {
+                change(result.grid)
+                "Suggested ${grid.columns} × ${grid.rows} grid • ${grid.dock} dock slots. Matched ${result.matched} of 8 icons. Check all positions before saving."
+            }
+            consume()
+        }
+    }
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Home layout", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = close) { Text("Cancel") }
-            Button(onClick = {
+            Button(enabled = image == null, onClick = {
                 context.layoutPrefs().edit().putString("grid", grid.encode()).apply()
                 close()
             }) { Text("Save") }
         }
-        Text("Match the grid in One UI Home settings. Tap an app, then a space to move it or another app to swap.")
+        OutlinedButton(onClick = pick, enabled = image == null, modifier = Modifier.fillMaxWidth()) {
+            Text(if (image == null) "Import screenshot" else "Reading grid…")
+        }
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+        Text("Tap an app, then a space to move or an app to swap.", style = MaterialTheme.typography.bodySmall)
         GridSize("Columns", 4..6, grid.columns) { change(grid.resize(it, grid.rows, grid.dock)) }
         GridSize("Rows", 5..7, grid.rows) { change(grid.resize(grid.columns, it, grid.dock)) }
-        GridSize("Dock", 4..6, grid.dock) { change(grid.resize(grid.columns, grid.rows, it)) }
+        GridSize("Dock", 3..6, grid.dock) { change(grid.resize(grid.columns, grid.rows, it)) }
         for (row in 0..grid.rows) {
             val isDock = row == grid.rows
             if (isDock) HorizontalDivider(Modifier.padding(vertical = 8.dp))
