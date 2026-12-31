@@ -11,6 +11,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +29,15 @@ internal data class LendingChecks(val secure: Boolean, val filter: Int, val task
     val ready get() = secure && quiet
     val pinned get() = task == ActivityManager.LOCK_TASK_MODE_PINNED
     val free get() = task == ActivityManager.LOCK_TASK_MODE_NONE
+}
+
+internal fun LendingChecks.pinBlocker(): String? = when {
+    task < 0 -> "Couldn’t read Android’s pinning status. Close this screen and try again."
+    !free -> "Another task is already restricted. End that session first."
+    !secure -> "Set a device PIN, pattern or password in Android Settings first."
+    filter == NotificationManager.INTERRUPTION_FILTER_UNKNOWN -> "Android hasn’t reported Do Not Disturb status. Check Quick Settings."
+    !quiet -> "Turn on Do Not Disturb in Quick Settings. You can also grant automatic DND access in the primary drawer."
+    else -> null
 }
 
 internal enum class LendingPhase { Setup, Waiting, Review, Active, Ended }
@@ -58,6 +69,7 @@ class LendingActivity : ComponentActivity() {
     private var dndWarning by mutableStateOf(false)
     private var setupLimit = 0L
     private var autoRequest = false
+    private var notice by mutableStateOf<String?>(null)
     private var phase by mutableStateOf(LendingPhase.Setup)
     private var deadline = 0L
 
@@ -69,12 +81,19 @@ class LendingActivity : ComponentActivity() {
 
     private fun requestPin(automatic: Boolean) {
         val live = readChecks()
-        if (phase != LendingPhase.Setup || !hasWindowFocus() || !live.ready || !live.free) return
+        if (phase != LendingPhase.Setup) return
+        notice = live.pinBlocker() ?: if (!hasWindowFocus()) {
+            "Close any panels or overlays and tap Request screen pinning again."
+        } else null
+        if (notice != null) return
         autoRequest = automatic
         deadline = SystemClock.elapsedRealtime() + 60_000
         phase = LendingPhase.Waiting
         try { startLockTask() }
-        catch (_: RuntimeException) { endSession() }
+        catch (error: RuntimeException) {
+            notice = "Android rejected screen pinning (${error.javaClass.simpleName}). Keep the phone and check device restrictions."
+            endSession()
+        }
     }
 
     private fun begin() {
@@ -126,6 +145,12 @@ class LendingActivity : ComponentActivity() {
                         val next = phase.checked(checks, now, deadline)
                         if (phase != LendingPhase.Ended && (next == LendingPhase.Ended ||
                                 (dndStarted && phase == LendingPhase.Setup && now >= setupLimit))) {
+                            notice = when {
+                                !checks.secure || !checks.quiet -> "The device lock or Do Not Disturb check failed."
+                                phase == LendingPhase.Waiting -> "Pinning was never confirmed. Android may have declined the request or shown no prompt."
+                                phase == LendingPhase.Setup || now >= deadline -> "Time expired."
+                                else -> "Screen pinning ended."
+                            }
                             endSession()
                         } else phase = next
                         if (phase == LendingPhase.Setup &&
@@ -147,7 +172,7 @@ class LendingActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     when (phase) {
                         LendingPhase.Active -> LendingHome { endSession() }
-                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin, dndWarning)
+                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin, dndWarning, notice)
                     }
                 }
             }
@@ -168,40 +193,46 @@ internal fun LendingHome(end: () -> Unit) {
 
 @Composable
 internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () -> Unit,
-    request: () -> Unit, begin: () -> Unit, dndWarning: Boolean = false) {
+    request: () -> Unit, begin: () -> Unit, dndWarning: Boolean = false, notice: String? = null) {
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (dndWarning) Text("Check Do Not Disturb manually. Android could not confirm cleanup of the lending rule.")
         when (phase) {
             LendingPhase.Setup -> {
                 Text("Before lending", style = MaterialTheme.typography.headlineMedium)
-                Text("Keep the phone until you see the decoy home. After your first review, the second PIN requests pinning automatically when ready. Android still asks for confirmation.")
-                Text(if (checks.secure) "Device lock set" else "Set a device PIN, pattern or password first.")
-                Text(if (checks.quiet) "Do Not Disturb is on" else "Waiting for Do Not Disturb. If needed, turn it on in Quick Settings. Automatic access is in the primary drawer.")
-                Text("In Do Not Disturb, hide notifications and check calls, people, apps and alarm exceptions. Lock Secure Folder separately.")
-                Text("In Samsung Settings, search for Pin app. Enable it and require the screen lock before unpinning. Test this once yourself. Dual Home cannot verify that setting.")
-                var confirmed by remember { mutableStateOf(false) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(confirmed, { confirmed = it })
-                    Text("I checked notification exceptions and verified that unpinning requires my device lock.")
-                }
-                if (!checks.free) Text("Android task state unavailable or already restricted.")
-                Button(onClick = request, enabled = confirmed && checks.ready && checks.free) {
+                Text("Keep the phone with you. You can test pinning here even if Settings has no Pin app switch.")
+                Text(if (checks.secure) "✓ Device lock set" else "Device lock required")
+                Text(if (checks.quiet) "✓ Do Not Disturb is on" else "Do Not Disturb required")
+                val blocker = checks.pinBlocker()
+                (blocker ?: notice)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(onClick = request, enabled = blocker == null) {
                     Text("Request screen pinning")
                 }
+                Text("Android should show a confirmation prompt. If this is your first test, try unpinning before you lend the phone.")
             }
             LendingPhase.Waiting -> {
                 Text("Waiting for Android", style = MaterialTheme.typography.headlineSmall)
-                Text("Accept the system pinning prompt. If no prompt appears or you declined, cancel and check Pin app in Settings. Keep the phone.")
+                Text("Accept Android’s pinning prompt. If no prompt appears, tap Cancel. Look under Settings → Security and privacy → More security settings for pinning options. Some devices or policies may restrict pinning. Keep the phone.")
             }
             LendingPhase.Review -> {
                 Text("Android confirmed pinning", style = MaterialTheme.typography.headlineSmall)
                 Text("Try Recents, Home and swiping down now. If you can open another app, see private alerts or reach Settings, keep the phone.")
                 Text("Calls and system alerts may still appear. The camera, saved photos and personal wallpaper are excluded. The session ends after 15 minutes or on interruption.")
-                Button(onClick = begin) { Text("Start lending for 15 minutes") }
+                Text("First test? Unpin now using the gesture below. If your device requires authentication, return here for a new session. If it doesn’t, keep your phone.")
+                Text("Check Do Not Disturb exceptions and lock Secure Folder separately.")
+                var verified by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().toggleable(verified, role = Role.Checkbox, onValueChange = { verified = it }),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(verified, null)
+                    Text("I tested unpinning and it required my device lock. I checked notification exceptions.", Modifier.padding(12.dp))
+                }
+                Button(onClick = begin, enabled = verified && checks.ready && checks.pinned) {
+                    Text("Start lending for 15 minutes")
+                }
             }
             LendingPhase.Ended -> {
                 Text("Session closed", style = MaterialTheme.typography.headlineMedium)
+                notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Return the phone to its owner. Android controls unpinning. Check Do Not Disturb after unpinning. Manual settings and other schedules can stay active.")
             }
             LendingPhase.Active -> Unit

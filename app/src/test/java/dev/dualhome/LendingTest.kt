@@ -53,7 +53,7 @@ class LendingTest {
         assertEquals(LendingPhase.Ended, LendingPhase.Ended.checked(pinned, 3, 10))
     }
 
-    @Test fun setupNeedsOwnerConfirmationAndDnd() {
+    @Test fun setupExplainsMissingDnd() {
         val activity = compose.activity
         var requested = false
         compose.runOnUiThread {
@@ -62,9 +62,43 @@ class LendingTest {
             }
         }
         compose.onNodeWithText("Request screen pinning").assertIsNotEnabled()
-        compose.onNode(isToggleable()).performClick()
-        compose.onNodeWithText("Request screen pinning").assertIsNotEnabled()
+        compose.onNodeWithText("Turn on Do Not Disturb", substring = true).assertExists()
         assertFalse(requested)
+    }
+
+    @Test fun firstTestCanRequestPinningBeforeVerifyingUnpin() {
+        val activity = compose.activity
+        var requests = 0
+        compose.runOnUiThread {
+            activity.setContent {
+                MaterialTheme { LendingPanel(LendingPhase.Setup, free, {}, { requests++ }, {}) }
+            }
+        }
+        compose.onNodeWithText("Request screen pinning").assertIsEnabled().performClick()
+        assertEquals(1, requests)
+    }
+
+    @Test fun reviewStillRequiresExplicitVerification() {
+        val activity = compose.activity
+        var started = false
+        compose.runOnUiThread {
+            activity.setContent {
+                MaterialTheme { LendingPanel(LendingPhase.Review, pinned, {}, {}, { started = true }) }
+            }
+        }
+        val start = compose.onNodeWithText("Start lending for 15 minutes")
+        start.assertIsNotEnabled()
+        compose.onNodeWithText("I tested unpinning", substring = true).performScrollTo().performClick()
+        start.performScrollTo().assertIsEnabled().performClick()
+        assertTrue(started)
+    }
+
+    @Test fun explainEachPrerequisite() {
+        assertNull(free.pinBlocker())
+        assertNotNull(free.copy(task = -1).pinBlocker())
+        assertNotNull(pinned.pinBlocker())
+        assertNotNull(free.copy(secure = false).pinBlocker())
+        assertNotNull(free.copy(filter = 0).pinBlocker())
     }
 
     @Test fun lendingExcludesPhotosCameraAndDrawer() {
