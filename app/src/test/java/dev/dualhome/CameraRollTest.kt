@@ -37,4 +37,29 @@ class CameraRollTest {
         }
         assertEquals(captures.reversed(), roll.photos())
     }
+
+    @Test fun lendingDeletesOnlyItsOwnPhotosAndRejectsLateCallbacks() {
+        val original = CameraRoll(folder.newFolder("regular"))
+        val saved = original.finish(original.pending().apply { writeText("private") })
+        val session = CameraRoll.lending(folder.root)
+        assertTrue(session.photos().isEmpty())
+        val photo = session.finish(session.pending().apply { writeText("temporary") })
+        val pending = session.pending().apply { writeText("unfinished") }
+        assertEquals(listOf(photo), session.photos())
+        session.endLending()
+        assertFalse(photo.exists())
+        assertFalse(pending.exists())
+        assertThrows(IllegalStateException::class.java) { session.finish(pending) }
+        assertThrows(IllegalStateException::class.java) { session.pending() }
+        assertEquals(listOf(saved), original.photos())
+        assertTrue(CameraRoll.lending(folder.root).photos().isEmpty())
+    }
+
+    @Test fun newSessionDoesNotRecoverInterruptedPhotos() {
+        val prior = CameraRoll.lending(folder.root)
+        val photo = prior.finish(prior.pending().apply { writeText("temporary") })
+        val next = CameraRoll.lending(folder.root)
+        assertTrue(next.photos().isEmpty())
+        assertFalse(photo.exists())
+    }
 }

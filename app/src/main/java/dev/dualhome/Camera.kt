@@ -2,6 +2,7 @@ package dev.dualhome
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,7 +32,7 @@ import androidx.lifecycle.Observer
 
 @Composable
 internal fun Camera(roll: CameraRoll, home: () -> Unit, gallery: () -> Unit) {
-    val activity = LocalActivity.current as HomeActivity
+    val activity = LocalActivity.current as ComponentActivity
     val permission = Manifest.permission.CAMERA
     var allowed by remember {
         mutableStateOf(activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
@@ -51,10 +52,14 @@ internal fun Camera(roll: CameraRoll, home: () -> Unit, gallery: () -> Unit) {
         if (!allowed) {
             Spacer(Modifier.weight(1f))
             Text("Take photos", style = MaterialTheme.typography.headlineMedium)
-            Text("Photos stay in Dual Home after locking. Anyone with the second PIN can see them in Gallery.",
-                Modifier.padding(16.dp))
-            if (denied) Text("If Android stops asking, allow Camera in Settings → Apps → Dual Home → Permissions.")
-            Button(onClick = { activity.requestCamera { prompt.launch(permission) } }) { Text("Allow camera") }
+            if (roll.temporary || activity !is HomeActivity) {
+                Text("Camera permission needed", Modifier.padding(16.dp))
+                Text("The owner can enable Camera before lending from Primary PIN → Unpinned decoy → Camera → Allow camera.")
+            } else {
+                Text("Photos stay in the unpinned Gallery after locking.", Modifier.padding(16.dp))
+                if (denied) Text("If Android stops asking, allow Camera in Settings → Apps → Dual Home → Permissions.")
+                Button(onClick = { activity.requestCamera { prompt.launch(permission) } }) { Text("Allow camera") }
+            }
             Spacer(Modifier.weight(1f))
             return@Column
         }
@@ -125,6 +130,7 @@ internal fun Camera(roll: CameraRoll, home: () -> Unit, gallery: () -> Unit) {
                 busy -> "Saving…"
                 capture == null -> "Opening camera…"
                 status.isNotEmpty() -> status
+                roll.temporary -> "Photos are deleted when lending ends"
                 else -> "Photos stay in Dual Home Gallery"
             })
         }
@@ -152,8 +158,9 @@ internal fun Camera(roll: CameraRoll, home: () -> Unit, gallery: () -> Unit) {
                     val output = ImageCapture.OutputFileOptions.Builder(temp).build()
                     image.takePicture(output, executor, object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                            status = if (runCatching { roll.finish(temp) }.isSuccess) "Saved to Gallery"
-                            else {
+                            status = if (runCatching { roll.finish(temp) }.isSuccess) {
+                                if (roll.temporary) "Saved until lending ends" else "Saved to Gallery"
+                            } else {
                                 temp.delete()
                                 "Could not save photo"
                             }

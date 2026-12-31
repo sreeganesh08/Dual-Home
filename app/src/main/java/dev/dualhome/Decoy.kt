@@ -52,7 +52,7 @@ internal fun usesHomeWallpaper(mode: Mode, shortcut: Shortcut?) =
     mode == Mode.Decoy && shortcut == null
 
 @Composable
-internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lending: Boolean = false, lock: () -> Unit) {
+internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, sessionRoll: CameraRoll? = null, lock: () -> Unit) {
     val state = remember { Everyday() }
     var detail by remember { mutableIntStateOf(-1) }
     fun back() { if (detail >= 0) detail = -1 else launch(null) }
@@ -115,18 +115,9 @@ internal fun Decoy(current: Shortcut?, launch: (Shortcut?) -> Unit, lending: Boo
         return
     }
     val context = LocalContext.current
-    if (lending && current == Shortcut.Camera) {
-        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
-            TextButton(onClick = { back() }) { Text("‹  Home") }
-            Text("Camera unavailable")
-        }
-        return
-    }
-    val roll = remember(lending) {
-        if (lending) null else CameraRoll(context.noBackupFilesDir.resolve("decoy-photos"))
-    }
+    val roll = sessionRoll ?: remember { CameraRoll(context.noBackupFilesDir.resolve("decoy-photos")) }
     if (current == Shortcut.Camera) {
-        Camera(requireNotNull(roll), home = { back() }, gallery = { launch(Shortcut.Gallery) })
+        Camera(roll, home = { back() }, gallery = { launch(Shortcut.Gallery) })
         return
     }
     if (current == Shortcut.Gallery) {

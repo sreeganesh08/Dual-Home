@@ -101,7 +101,7 @@ class LendingTest {
         assertNotNull(free.copy(filter = 0).pinBlocker())
     }
 
-    @Test fun lendingExcludesPhotosCameraAndDrawer() {
+    @Test fun lendingExcludesPriorPhotosPermissionRequestsAndDrawer() {
         val activity = compose.activity
         val roll = CameraRoll(activity.noBackupFilesDir.resolve("decoy-photos"))
         val photo = roll.finish(roll.pending().apply { writeBytes(byteArrayOf(1)) })
@@ -109,10 +109,11 @@ class LendingTest {
         compose.onNodeWithText("Lend phone").assertDoesNotExist()
         compose.onNodeWithText("Updates").assertDoesNotExist()
         compose.onNodeWithText("Camera").performClick()
-        compose.onNodeWithText("Camera unavailable").assertIsDisplayed()
+        compose.onNodeWithText("Camera permission needed").assertIsDisplayed()
         compose.onNodeWithText("Allow camera").assertDoesNotExist()
         compose.onNodeWithText("‹  Home").performClick()
         compose.onNodeWithText("Gallery").performClick()
+        compose.onNodeWithText("Camera photos are deleted when lending ends.").assertExists()
         compose.onNodeWithText("Pictures").assertExists()
         compose.onNodeWithText("Camera  •  1").assertDoesNotExist()
         assertTrue(photo.exists())

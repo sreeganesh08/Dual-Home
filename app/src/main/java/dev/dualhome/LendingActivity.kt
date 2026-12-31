@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -182,12 +183,15 @@ class LendingActivity : ComponentActivity() {
 
 @Composable
 internal fun LendingHome(end: () -> Unit) {
+    val context = LocalContext.current
+    val roll = remember { CameraRoll.lending(context.cacheDir) }
+    DisposableEffect(roll) { onDispose { roll.endLending() } }
     var shortcut by remember { mutableStateOf<Shortcut?>(null) }
     val background = if (shortcut == null) Brush.verticalGradient(
         listOf(Color(0xff26345b), Color(0xff605490), Color(0xff242a51)))
     else Brush.verticalGradient(List(2) { MaterialTheme.colorScheme.surface })
     Box(Modifier.fillMaxSize().background(background)) {
-        Decoy(shortcut, { shortcut = it }, lending = true, lock = end)
+        Decoy(shortcut, { shortcut = it }, sessionRoll = roll, lock = end)
     }
 }
 
@@ -217,7 +221,7 @@ internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () 
             LendingPhase.Review -> {
                 Text("Android confirmed pinning", style = MaterialTheme.typography.headlineSmall)
                 Text("Try Recents, Home and swiping down now. If you can open another app, see private alerts or reach Settings, keep the phone.")
-                Text("Calls and system alerts may still appear. The camera, saved photos and personal wallpaper are excluded. The session ends after 15 minutes or on interruption.")
+                Text("Calls and system alerts may still appear. Camera photos are temporary. Earlier photos and personal wallpaper are excluded. The session ends after 15 minutes or on interruption.")
                 Text("First test? Unpin now using the gesture below. If your device requires authentication, return here for a new session. If it doesn’t, keep your phone.")
                 Text("Check Do Not Disturb exceptions and lock Secure Folder separately.")
                 var verified by remember { mutableStateOf(false) }

@@ -40,10 +40,10 @@ private fun SavedPhoto(file: File, full: Boolean, modifier: Modifier) {
 }
 
 @Composable
-internal fun Gallery(roll: CameraRoll?, home: () -> Unit) {
+internal fun Gallery(roll: CameraRoll, home: () -> Unit) {
     val samples = listOf(R.drawable.lake, R.drawable.dog, R.drawable.city)
     var files by remember { mutableStateOf(emptyList<File>()) }
-    LaunchedEffect(roll) { files = withContext(Dispatchers.IO) { roll?.photos().orEmpty() } }
+    LaunchedEffect(roll) { files = withContext(Dispatchers.IO) { roll.photos() } }
     var selected by remember { mutableStateOf<File?>(null) }
     var example by remember { mutableIntStateOf(-1) }
     var confirm by remember { mutableStateOf(false) }
@@ -83,6 +83,7 @@ internal fun Gallery(roll: CameraRoll?, home: () -> Unit) {
             else Landscape(example - samples.size, large)
         } else {
             Text("Gallery", style = MaterialTheme.typography.headlineLarge)
+            if (roll.temporary) Text("Camera photos are deleted when lending ends.")
             val tile = Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp))
             LazyVerticalGrid(GridCells.Fixed(3), state = grid, horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
