@@ -53,6 +53,10 @@ internal fun LendingChecks.canAutoRequest(secondary: Boolean, reviewed: Boolean,
 class LendingActivity : ComponentActivity() {
     companion object { internal const val AUTO = "dev.dualhome.autoLend" }
     private val prefs by lazy { getSharedPreferences("lending", MODE_PRIVATE) }
+    private val dnd by lazy { LendingDnd(this) }
+    private var dndStarted = false
+    private var dndWarning by mutableStateOf(false)
+    private var setupLimit = 0L
     private var autoRequest = false
     private var phase by mutableStateOf(LendingPhase.Setup)
     private var deadline = 0L
@@ -70,7 +74,7 @@ class LendingActivity : ComponentActivity() {
         deadline = SystemClock.elapsedRealtime() + 60_000
         phase = LendingPhase.Waiting
         try { startLockTask() }
-        catch (_: RuntimeException) { phase = LendingPhase.Ended }
+        catch (_: RuntimeException) { endSession() }
     }
 
     private fun begin() {
@@ -80,32 +84,50 @@ class LendingActivity : ComponentActivity() {
             deadline = now + 15 * 60_000
             phase = LendingPhase.Active
             if (!autoRequest) prefs.edit().putBoolean("reviewed", true).apply()
-        } else phase = LendingPhase.Ended
+        } else endSession()
+    }
+
+    private fun endSession() {
+        phase = LendingPhase.Ended
+        if (dndStarted) {
+            dndWarning = !dnd.release()
+            dndStarted = dndWarning
+        }
     }
 
     override fun onPause() {
-        if (phase == LendingPhase.Active || phase == LendingPhase.Review) phase = LendingPhase.Ended
+        if (phase == LendingPhase.Active || phase == LendingPhase.Review) endSession()
         super.onPause()
     }
 
     override fun onStop() {
-        phase = LendingPhase.Ended
+        endSession()
         super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        if (savedInstanceState != null) phase = LendingPhase.Ended
+        val secondary = intent.getBooleanExtra(AUTO, false)
+        dndWarning = !dnd.release()
+        if (savedInstanceState != null) endSession()
+        else if (secondary && !dndWarning) {
+            dndStarted = dnd.start(secondary, readChecks())
+            setupLimit = SystemClock.elapsedRealtime() + 3 * 60_000L
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 var checks by remember { mutableStateOf(readChecks()) }
                 LaunchedEffect(Unit) {
-                    val secondary = intent.getBooleanExtra(AUTO, false)
                     val reviewed = prefs.getBoolean("reviewed", false)
                     while (true) {
                         checks = readChecks()
-                        phase = phase.checked(checks, SystemClock.elapsedRealtime(), deadline)
+                        val now = SystemClock.elapsedRealtime()
+                        val next = phase.checked(checks, now, deadline)
+                        if (phase != LendingPhase.Ended && (next == LendingPhase.Ended ||
+                                (dndStarted && phase == LendingPhase.Setup && now >= setupLimit))) {
+                            endSession()
+                        } else phase = next
                         if (phase == LendingPhase.Setup &&
                             checks.canAutoRequest(secondary, reviewed, hasWindowFocus())) {
                             requestPin(automatic = true)
@@ -117,15 +139,15 @@ class LendingActivity : ComponentActivity() {
                 }
                 fun leave() {
                     if (phase != LendingPhase.Active && readChecks().free) {
-                        phase = LendingPhase.Ended
+                        endSession()
                         finishAndRemoveTask()
-                    } else phase = LendingPhase.Ended
+                    } else endSession()
                 }
                 BackHandler { leave() }
                 Surface(Modifier.fillMaxSize()) {
                     when (phase) {
-                        LendingPhase.Active -> LendingHome { phase = LendingPhase.Ended }
-                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin)
+                        LendingPhase.Active -> LendingHome { endSession() }
+                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin, dndWarning)
                     }
                 }
             }
@@ -146,15 +168,16 @@ internal fun LendingHome(end: () -> Unit) {
 
 @Composable
 internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () -> Unit,
-    request: () -> Unit, begin: () -> Unit) {
+    request: () -> Unit, begin: () -> Unit, dndWarning: Boolean = false) {
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (dndWarning) Text("Check Do Not Disturb manually. Android could not confirm cleanup of the lending rule.")
         when (phase) {
             LendingPhase.Setup -> {
                 Text("Before lending", style = MaterialTheme.typography.headlineMedium)
                 Text("Keep the phone until you see the decoy home. After your first review, the second PIN requests pinning automatically when ready. Android still asks for confirmation.")
                 Text(if (checks.secure) "Device lock set" else "Set a device PIN, pattern or password first.")
-                Text(if (checks.quiet) "Do Not Disturb is on" else "Turn on Do Not Disturb in Quick Settings.")
+                Text(if (checks.quiet) "Do Not Disturb is on" else "Waiting for Do Not Disturb. If needed, turn it on in Quick Settings. Automatic access is in the primary drawer.")
                 Text("In Do Not Disturb, hide notifications and check calls, people, apps and alarm exceptions. Lock Secure Folder separately.")
                 Text("In Samsung Settings, search for Pin app. Enable it and require the screen lock before unpinning. Test this once yourself. Dual Home cannot verify that setting.")
                 var confirmed by remember { mutableStateOf(false) }
@@ -179,7 +202,7 @@ internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () 
             }
             LendingPhase.Ended -> {
                 Text("Session closed", style = MaterialTheme.typography.headlineMedium)
-                Text("Return the phone to its owner. Android controls unpinning. Do Not Disturb stays under your control.")
+                Text("Return the phone to its owner. Android controls unpinning. Check Do Not Disturb after unpinning. Manual settings and other schedules can stay active.")
             }
             LendingPhase.Active -> Unit
         }

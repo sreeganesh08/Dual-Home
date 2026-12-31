@@ -54,6 +54,9 @@ class HomeActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!LendingDnd(this).release()) {
+            Toast.makeText(this, "Check Do Not Disturb. The lending rule may still be active.", Toast.LENGTH_LONG).show()
+        }
         cameraPrompt = false
     }
 
@@ -267,6 +270,21 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
             }
             OutlinedButton(modifier = Modifier.weight(1f), onClick = { if (active()) preview() }) {
                 Text("Unpinned decoy")
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val granted = remember { LendingDnd(context).granted }
+            TextButton(onClick = {
+                if (active()) {
+                    lock()
+                    try {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    } catch (_: RuntimeException) {
+                        Toast.makeText(context, "Search Settings for Do Not Disturb permission.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }) {
+                Text(if (granted) "Manage automatic DND access" else "Allow automatic DND for second PIN")
             }
         }
         if (apps == null) LinearProgressIndicator()
