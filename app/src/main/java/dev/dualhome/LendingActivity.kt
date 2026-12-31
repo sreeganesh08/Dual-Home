@@ -67,6 +67,7 @@ class LendingActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("lending", MODE_PRIVATE) }
     private val dnd by lazy { LendingDnd(this) }
     private var dndStarted = false
+    private var releasedRule by mutableStateOf(false)
     private var dndWarning by mutableStateOf(false)
     private var setupLimit = 0L
     private var autoRequest = false
@@ -112,6 +113,7 @@ class LendingActivity : ComponentActivity() {
         if (dndStarted) {
             dndWarning = !dnd.release()
             dndStarted = dndWarning
+            releasedRule = !dndWarning
         }
     }
 
@@ -173,7 +175,7 @@ class LendingActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     when (phase) {
                         LendingPhase.Active -> LendingHome { endSession() }
-                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin, dndWarning, notice)
+                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin, dndWarning, notice, releasedRule)
                     }
                 }
             }
@@ -197,7 +199,7 @@ internal fun LendingHome(end: () -> Unit) {
 
 @Composable
 internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () -> Unit,
-    request: () -> Unit, begin: () -> Unit, dndWarning: Boolean = false, notice: String? = null) {
+    request: () -> Unit, begin: () -> Unit, dndWarning: Boolean = false, notice: String? = null, releasedRule: Boolean = false) {
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (dndWarning) Text("Check Do Not Disturb manually. Android could not confirm cleanup of the lending rule.")
@@ -237,7 +239,13 @@ internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () 
             LendingPhase.Ended -> {
                 Text("Session closed", style = MaterialTheme.typography.headlineMedium)
                 notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text("Return the phone to its owner. Android controls unpinning. Check Do Not Disturb after unpinning. Manual settings and other schedules can stay active.")
+                Text("Return the phone to its owner. Android controls unpinning.")
+                if (!dndWarning) Text(when {
+                    checks.filter == NotificationManager.INTERRUPTION_FILTER_ALL -> "Do Not Disturb is off."
+                    !checks.quiet -> "Check Do Not Disturb after unpinning."
+                    releasedRule -> "Dual Home requested DND off. If it stays on, check other modes and schedules."
+                    else -> "Do Not Disturb is still on. Dual Home left your existing settings unchanged."
+                })
             }
             LendingPhase.Active -> Unit
         }

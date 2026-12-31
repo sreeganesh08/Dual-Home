@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,6 +32,24 @@ import kotlinx.coroutines.*
 
 class HomeActivity : ComponentActivity() {
     private var epoch by mutableIntStateOf(0)
+
+    private val forwarding = HomeForwarding()
+    private var forwardOnResume = false
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            forwarding.clear()
+            forwardOnResume = false
+            epoch++
+        }
+    }
+
+    private fun launchHome(): Boolean {
+        forwarding.clear()
+        if (!openSamsungHome()) return false
+        forwarding.started(SystemClock.elapsedRealtime())
+        epoch++
+        return true
+    }
 
     // Picker pauses lock the launcher as usual. Only a new primary session can review the result.
     private var pendingImage by mutableStateOf<Uri?>(null)
@@ -58,6 +78,15 @@ class HomeActivity : ComponentActivity() {
             Toast.makeText(this, "Check Do Not Disturb. The lending rule may still be active.", Toast.LENGTH_LONG).show()
         }
         cameraPrompt = false
+        if (forwardOnResume) {
+            forwardOnResume = false
+            launchHome()
+        } else forwarding.clear()
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(screenOff)
+        super.onDestroy()
     }
 
     override fun onStop() {
@@ -73,11 +102,14 @@ class HomeActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        forwardOnResume = forwarding.consume(intent, SystemClock.elapsedRealtime())
         epoch++
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // Android composites the wallpaper behind transparent pixels in this window.
         window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -91,6 +123,8 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun lend(automatic: Boolean) {
+        forwarding.clear()
+        forwardOnResume = false
         // Consume the unlock before launching another task, even when launch fails.
         pendingImage = null
         desktopFile = null
@@ -127,10 +161,26 @@ class HomeActivity : ComponentActivity() {
                 ) {
                     BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                     when (mode) {
-                        Mode.Locked -> keypad {
-                            if (session == epoch) {
-                                if (it == Mode.Decoy) lend(automatic = true)
-                                else mode = it
+                        Mode.Locked -> {
+                            var controls by remember { mutableStateOf(false) }
+                            Column(Modifier.fillMaxSize().safeDrawingPadding(),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                FilterChip(selected = controls, onClick = { controls = !controls },
+                                    label = { Text(if (controls) "Dual Home controls ✓" else "Dual Home controls") })
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    keypad { result ->
+                                        if (session == epoch) {
+                                            when (result) {
+                                                Mode.Decoy -> lend(automatic = true)
+                                                Mode.Primary -> {
+                                                    if (controls || pendingImage != null || desktopFile != null ||
+                                                        !launchHome()) mode = Mode.Primary
+                                                }
+                                                Mode.Locked -> Unit
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         Mode.Primary -> {
