@@ -1,14 +1,28 @@
 # Dual Home
 
-[Download 2.7 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.7/DualHome-2.7.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.7/DualHome-2.7-source.zip) · [Checksums](downloads/v2.7/SHA256SUMS.txt)
+[Download 2.8 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8-source.zip) · [Checksums](downloads/v2.8/SHA256SUMS.txt)
 
-Version 2.7 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
+Version 2.8 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Installed icons in 2.7
+## Lending a phone in 2.8
+
+**Use the primary PIN → Lend phone for a pinned session.** The regular second PIN still opens the unpinned decoy. Only use lending with someone who does not know your device credential.
+
+1. Before lending, set a device lock. In Samsung Settings search for **Pin app**. Enable it and the option requiring your screen lock to unpin. Pin a harmless app and verify that unpinning actually requires authentication. If it does not, keep your phone.
+2. Enable **Do Not Disturb**, hide visual notifications and check exceptions for people, calls, apps and alarms. Hide lock-screen notification content separately. Lock Secure Folder if you use it.
+3. Open Dual Home with the primary PIN, select **Lend phone**, check the prerequisites and request screen pinning. Accept Android’s prompt. A cancelled or missing prompt never starts lending.
+4. After pinning is confirmed, try Home, Recents and both notification shade gestures. Check that Settings is unreachable and test an incoming message and call using harmless data. Start the 15-minute session only if these checks pass. Keep the device if anything leaks.
+5. Back on the lending home or the lock button closes the session. Use the system unpin gesture (swipe up and hold, or hold Back and Recents) and follow Android’s authentication prompt. Close the session screen and restore your Do Not Disturb settings when ready.
+
+The lending activity runs in a separate, non-exported task. It keeps the saved layout with built-in icons, a neutral background and sample-only Gallery. Camera access is disabled. There are no outgoing app launches in the lending UI. Interruption, expiry or detected loss of pinning, device security or Do Not Disturb closes the lending content. The app never unpins itself or changes your system notification settings. The timer closes the session inside Dual Home and does not lock Android.
+
+Android controls pinning and unpinning. Dual Home checks the reported pinning and interruption filter states. It cannot enforce the credential requirement, inspect individual notification exceptions, suppress every system alert, or guarantee the behavior of One UI. This version does not provision a work profile or isolate the rest of the phone. Keep sensitive accounts and files in separately locked storage. See [Android pinning instructions](https://support.google.com/android/answer/9455138) and [Samsung Secure Folder](https://www.samsung.com/uk/support/mobile-devices/what-is-the-secure-folder-and-how-do-i-use-it/).
+
+## Installed icons in the regular decoy
 
 The decoy home, dock, folders and Android desktop layout preview use matching launcher icons from the phone by default. Dual Home checks supported packages locally after unlock. It prefers supported default Phone and Messages apps and looks for Samsung Camera, Gallery and Weather. Chrome, Instagram and WhatsApp use their own installed icons. Missing icons fall back to built-in artwork.
 
@@ -16,12 +30,12 @@ Only the icon changes. Taps stay inside Dual Home. The app does not read message
 
 To disable matching, enter the primary PIN, open **Layout** and turn off **Use installed app icons**. The switch applies immediately. Use Back to leave without saving a new grid.
 
-## Desktop layouts in 2.7
+## Desktop layouts
 
-1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.7/DualHome-2.7-editor.zip) and open index.html.
+1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8-editor.zip) and open index.html.
 2. Choose a portrait screenshot. Drag icons over it and use the arrow keys for small adjustments. Group up to four apps with **Group with**. Dock icons have no labels. **Preview** hides the reference and shows sample wallpaper.
 3. Select **Export layout**. Keep the JSON to reopen in the editor. Send a copy to your phone. The screenshot stays in the tab. The export contains shortcut IDs, coordinates, icon size and grouping.
-4. Install 2.7. Enter the primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
+4. Install 2.8. Enter the primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
 5. Enter the second PIN to use the new layout. Press Back on the home screen to lock. To return to grid mode, save a grid through the primary Layout screen.
 
 This editor places the eight built-in shortcuts on one portrait screen. Coordinates refer to the whole display, including system bars. Screen ratios, font scaling and landscape orientation can affect the result. Use a screenshot from the same phone. The launcher uses Android wallpaper and never displays the reference screenshot. The editor does not recreate widgets or add real apps.
@@ -47,7 +61,7 @@ Resizing keeps rows aligned to the bottom. Shortcuts that no longer fit move to 
 
 ## Updating from the primary drawer
 
-On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.7 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.8 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
 
 Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return with your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
 
@@ -57,13 +71,13 @@ Only this screen connects to GitHub. GitHub receives normal HTTPS request data s
 
 Keep the original signing key private and increment both the numeric version name and version code. Place the signed APK at `downloads/vVERSION/DualHome-VERSION.apk`. With Android build tools on PATH, run `python3 tools/update-feed.py VERSION "Short release notes"` from the repository checkout. Commit the APK, source archive, checksums and `downloads/latest.properties` together to main. The feed includes prereleases. Creating a GitHub release by itself does not change the feed.
 
-## Home wallpaper in 2.7
+## Regular home wallpaper
 
 The decoy home automatically shows the current Android home wallpaper. Change it in the phone’s wallpaper settings. No import, photo access or setup is needed. A personal photo used as wallpaper will also be visible to anyone who enters the decoy PIN.
 
 Android renders the wallpaper behind the shortcuts. Dual Home never reads or copies the image. The clock and dock have a dark gradient for contrast. One UI cropping, scrolling and live wallpaper effects can differ. The PIN screen, primary drawer and individual apps keep their own backgrounds.
 
-## Apps in 2.7
+## Apps in the regular decoy
 
 The decoy has eight shortcuts. Instagram, WhatsApp and Chrome are offline simulations with fictional content. They never connect to those services or ask for a login.
 
@@ -99,7 +113,7 @@ Use a test device or emulator running Android 9 or newer. This prerelease is deb
 
 ## Data boundaries
 
-- `HomeActivity.kt` registers the keypad and chooses one UI branch. Only the primary drawer queries launcher activities or starts another app. The manifest limits package discovery to a launcher intent query.
+- `HomeActivity.kt` registers the keypad and chooses one UI branch. Only the primary drawer launches real apps. The regular decoy can query supported launcher icons. The lending activity uses built-in icons.
 - `Decoy.kt` reads fictional contacts and conversations from `app/src/main/assets/everyday.txt`. Each line contains a name, two messages and a fictional phone number separated by pipes. Articles and sample photos are bundled with the app. Gallery wallpaper samples are drawn locally. The dial pad keeps digits in memory. Calls always display an unavailable message. Messages and articles are read-only. There is no WebView, network request, SMS operation, media picker or outgoing intent in this branch. Never add private data to assets, which anyone can extract from the APK.
 - `Pins.kt` derives a verifier per PIN using PBKDF2-HMAC-SHA256 with 600,000 iterations and a shared random 16-byte enrollment salt so one derivation can be checked against both records. A non-exportable Android Keystore HMAC key signs the result. Both fixed-size comparisons run before choosing a mode. No PIN is intentionally persisted. Managed strings can remain in memory until garbage collection.
 - `Gate.kt` stores only the salt and two verifiers in internal no-backup storage. A separate preferences file counts failures. Five failures trigger a 30-second delay, repeated on each further failure until success. This local wall-clock limit is best effort. Clearing app data resets enrollment. Lost keys require resetting app data and enrolling again.

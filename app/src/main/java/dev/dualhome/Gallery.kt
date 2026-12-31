@@ -40,10 +40,10 @@ private fun SavedPhoto(file: File, full: Boolean, modifier: Modifier) {
 }
 
 @Composable
-internal fun Gallery(roll: CameraRoll, home: () -> Unit) {
+internal fun Gallery(roll: CameraRoll?, home: () -> Unit) {
     val samples = listOf(R.drawable.lake, R.drawable.dog, R.drawable.city)
     var files by remember { mutableStateOf(emptyList<File>()) }
-    LaunchedEffect(roll) { files = withContext(Dispatchers.IO) { roll.photos() } }
+    LaunchedEffect(roll) { files = withContext(Dispatchers.IO) { roll?.photos().orEmpty() } }
     var selected by remember { mutableStateOf<File?>(null) }
     var example by remember { mutableIntStateOf(-1) }
     var confirm by remember { mutableStateOf(false) }

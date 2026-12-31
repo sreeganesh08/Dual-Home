@@ -244,6 +244,17 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
             TextButton(onClick = { updating = true }) { Text("Updates") }
             TextButton(onClick = lock) { Text("Lock") }
         }
+        FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = {
+            if (active()) {
+                lock()
+                try {
+                    context.startActivity(Intent(context, LendingActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: RuntimeException) {
+                    Toast.makeText(context, "Lending unavailable. Keep your phone.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }) { Text("Lend phone") }
         if (apps == null) LinearProgressIndicator()
         LazyVerticalGrid(GridCells.Adaptive(84.dp)) {
             items(apps.orEmpty()) { (name, component) ->

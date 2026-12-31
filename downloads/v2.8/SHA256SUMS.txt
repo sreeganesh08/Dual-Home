@@ -1,0 +1,3 @@
+308db29548d4985d787e1a0b0fe804b20024454c6dd64bac663feef9cc924ccd  DualHome-2.8-editor.zip
+47152251d4657e9cffdc5c0e36bddbcf4a20fb8d0f315cf05dd69db2bb3b09da  DualHome-2.8-source.zip
+d238352b7f7f9834d49d8fa53d952d4e74667b8e3e38907ec38b9c46191e5897  DualHome-2.8.apk
