@@ -1,21 +1,27 @@
 # Dual Home
 
-[Download 2.8 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8-source.zip) · [Checksums](downloads/v2.8/SHA256SUMS.txt)
+[Download 2.9 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.9/DualHome-2.9.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.9/DualHome-2.9-source.zip) · [Checksums](downloads/v2.9/SHA256SUMS.txt)
 
-Version 2.8 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
+Version 2.9 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
 
-## Lending a phone in 2.8
+## Lending a phone in 2.9
 
-**Use the primary PIN → Lend phone for a pinned session.** The regular second PIN still opens the unpinned decoy. Only use lending with someone who does not know your device credential.
+**Enter the secondary launcher PIN to start lending.** It locks the launcher and opens the separate lending task directly. The first successful guided session in 2.9 enables automatic requests. Later, when the device lock and Do Not Disturb are ready, accept Android’s screen pinning prompt to start the 15-minute session. Wait for the lending home before handing over the phone.
+
+Use **Primary PIN → Lend phone** to repeat the guided checks, especially after changing device settings. **Primary PIN → Unpinned decoy** opens the original camera, saved Gallery, wallpaper and installed icons. This unpinned option is unsuitable for lending.
+
+A declined or missing system prompt leaves lending inactive. Tap Cancel to return to the locked launcher or wait for the 60-second timeout and close the session. The secondary PIN never falls back to the unpinned decoy.
+
+Only use lending with someone who does not know your device credential.
 
 1. Before lending, set a device lock. In Samsung Settings search for **Pin app**. Enable it and the option requiring your screen lock to unpin. Pin a harmless app and verify that unpinning actually requires authentication. If it does not, keep your phone.
 2. Enable **Do Not Disturb**, hide visual notifications and check exceptions for people, calls, apps and alarms. Hide lock-screen notification content separately. Lock Secure Folder if you use it.
-3. Open Dual Home with the primary PIN, select **Lend phone**, check the prerequisites and request screen pinning. Accept Android’s prompt. A cancelled or missing prompt never starts lending.
-4. After pinning is confirmed, try Home, Recents and both notification shade gestures. Check that Settings is unreachable and test an incoming message and call using harmless data. Start the 15-minute session only if these checks pass. Keep the device if anything leaks.
+3. On first use, enter the secondary PIN, check the prerequisites and request screen pinning. Accept Android’s prompt. A cancelled or missing prompt never starts lending.
+4. During the guided review after pinning is confirmed, try Home, Recents and both notification shade gestures. Check that Settings is unreachable and test an incoming message and call using harmless data. Start the 15-minute session only if these checks pass. Keep the device if anything leaks.
 5. Back on the lending home or the lock button closes the session. Use the system unpin gesture (swipe up and hold, or hold Back and Recents) and follow Android’s authentication prompt. Close the session screen and restore your Do Not Disturb settings when ready.
 
 The lending activity runs in a separate, non-exported task. It keeps the saved layout with built-in icons, a neutral background and sample-only Gallery. Camera access is disabled. There are no outgoing app launches in the lending UI. Interruption, expiry or detected loss of pinning, device security or Do Not Disturb closes the lending content. The app never unpins itself or changes your system notification settings. The timer closes the session inside Dual Home and does not lock Android.
@@ -32,11 +38,11 @@ To disable matching, enter the primary PIN, open **Layout** and turn off **Use i
 
 ## Desktop layouts
 
-1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.8/DualHome-2.8-editor.zip) and open index.html.
+1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.9/DualHome-2.9-editor.zip) and open index.html.
 2. Choose a portrait screenshot. Drag icons over it and use the arrow keys for small adjustments. Group up to four apps with **Group with**. Dock icons have no labels. **Preview** hides the reference and shows sample wallpaper.
 3. Select **Export layout**. Keep the JSON to reopen in the editor. Send a copy to your phone. The screenshot stays in the tab. The export contains shortcut IDs, coordinates, icon size and grouping.
-4. Install 2.8. Enter the primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
-5. Enter the second PIN to use the new layout. Press Back on the home screen to lock. To return to grid mode, save a grid through the primary Layout screen.
+4. Install 2.9. Enter the primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
+5. Use **Primary PIN → Unpinned decoy** to preview the layout or enter the secondary PIN for lending. Press Back on the home screen to lock. To return to grid mode, save a grid through the primary Layout screen.
 
 This editor places the eight built-in shortcuts on one portrait screen. Coordinates refer to the whole display, including system bars. Screen ratios, font scaling and landscape orientation can affect the result. Use a screenshot from the same phone. The launcher uses Android wallpaper and never displays the reference screenshot. The editor does not recreate widgets or add real apps.
 
@@ -55,13 +61,13 @@ Android displays the current home wallpaper automatically. One UI Home keeps its
 1. On Samsung, open **Settings → Home screen → Home screen grid** and note the columns and rows.
 2. In Dual Home enter the primary PIN and open **Layout**. Choose 4–6 columns, 5–7 rows and 3–6 dock slots.
 3. Tap one of the eight shortcuts and then an empty space to move it. Tap an occupied space to swap. The clock appears when the top two rows are empty.
-4. Tap **Save**, then **Lock** and enter the second PIN. Changes stay on this device. Cancel or Back discards unsaved changes.
+4. Tap **Save**, then **Unpinned decoy** to preview. Changes stay on this device. Cancel or Back discards unsaved changes.
 
 Resizing keeps rows aligned to the bottom. Shortcuts that no longer fit move to free spaces on the page. Reset layout restores the original arrangement after you save.
 
 ## Updating from the primary drawer
 
-On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.8 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.9 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
 
 Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return with your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
 
@@ -109,7 +115,7 @@ Use a test device or emulator running Android 9 or newer. This prerelease is deb
 1. Open this folder in Android Studio with JDK 17, SDK Platform 35 and Android Build Tools 34.0.0. Build with `./gradlew testDebugUnitTest assembleDebug` or use Run. The debug APK is under `app/build/outputs/apk/debug/`.
 2. Install on a test phone or emulator. Open Dual Home from the existing launcher. Create and confirm two different six-digit PINs. Keep both distinct from the device credential. Enrollment runs on first use, so set it up yourself before handing over a device.
 3. Try both PINs before choosing **Settings → Apps → Default apps → Home app → Dual Home**. Device menus vary. To revert, select the original launcher in that menu.
-4. Enter the primary PIN for the current user's launchable apps. This is a new app drawer and does not import the previous launcher's widgets, folders or layout. Enter the second PIN for the offline home. Use Back within a mock app to return, or the lock button to end a session.
+4. Enter the primary PIN for the current user's launchable apps. This is a new app drawer and does not import the previous launcher's widgets, folders or layout. Enter the secondary PIN for lending. Use Back within a mock app to return, or the lock button to end a session.
 
 ## Data boundaries
 

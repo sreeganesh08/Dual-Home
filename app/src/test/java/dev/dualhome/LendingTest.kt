@@ -21,6 +21,17 @@ class LendingTest {
         ActivityManager.LOCK_TASK_MODE_PINNED)
     private val free = pinned.copy(task = ActivityManager.LOCK_TASK_MODE_NONE)
 
+    @Test fun autoRequestRequiresReviewedSecondaryUnlockAndLiveChecks() {
+        assertTrue(free.canAutoRequest(true, true, true))
+        assertFalse(free.canAutoRequest(false, true, true))
+        assertFalse(free.canAutoRequest(true, false, true))
+        assertFalse(free.canAutoRequest(true, true, false))
+        assertFalse(pinned.canAutoRequest(true, true, true))
+        assertFalse(free.copy(secure = false).canAutoRequest(true, true, true))
+        assertFalse(free.copy(filter = NotificationManager.INTERRUPTION_FILTER_ALL).canAutoRequest(true, true, true))
+        assertEquals(LendingPhase.Ended, LendingPhase.Ended.checked(free, 1, 10))
+    }
+
     @Test fun mustWaitForPinningAndExplicitReview() {
         val waiting = LendingPhase.Waiting
         assertEquals(waiting, waiting.checked(free, 1, 10))

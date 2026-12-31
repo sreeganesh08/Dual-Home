@@ -45,9 +45,15 @@ internal fun LendingPhase.checked(checks: LendingChecks, now: Long, deadline: Lo
     }
 }
 
+internal fun LendingChecks.canAutoRequest(secondary: Boolean, reviewed: Boolean, focused: Boolean) =
+    secondary && reviewed && focused && ready && free
+
 // Separate task with no launcher, picker, external app or primary PIN navigation.
 // The Android unpin gesture remains available. Never call stopLockTask on a borrower's behalf.
 class LendingActivity : ComponentActivity() {
+    companion object { internal const val AUTO = "dev.dualhome.autoLend" }
+    private val prefs by lazy { getSharedPreferences("lending", MODE_PRIVATE) }
+    private var autoRequest = false
     private var phase by mutableStateOf(LendingPhase.Setup)
     private var deadline = 0L
 
@@ -56,6 +62,26 @@ class LendingActivity : ComponentActivity() {
             getSystemService(NotificationManager::class.java).currentInterruptionFilter,
             getSystemService(ActivityManager::class.java).lockTaskModeState)
     } catch (_: RuntimeException) { LendingChecks(false, 0, -1) }
+
+    private fun requestPin(automatic: Boolean) {
+        val live = readChecks()
+        if (phase != LendingPhase.Setup || !hasWindowFocus() || !live.ready || !live.free) return
+        autoRequest = automatic
+        deadline = SystemClock.elapsedRealtime() + 60_000
+        phase = LendingPhase.Waiting
+        try { startLockTask() }
+        catch (_: RuntimeException) { phase = LendingPhase.Ended }
+    }
+
+    private fun begin() {
+        val now = SystemClock.elapsedRealtime()
+        if (phase == LendingPhase.Review && hasWindowFocus() &&
+            phase.checked(readChecks(), now, deadline) == LendingPhase.Review) {
+            deadline = now + 15 * 60_000
+            phase = LendingPhase.Active
+            if (!autoRequest) prefs.edit().putBoolean("reviewed", true).apply()
+        } else phase = LendingPhase.Ended
+    }
 
     override fun onPause() {
         if (phase == LendingPhase.Active || phase == LendingPhase.Review) phase = LendingPhase.Ended
@@ -75,14 +101,23 @@ class LendingActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 var checks by remember { mutableStateOf(readChecks()) }
                 LaunchedEffect(Unit) {
+                    val secondary = intent.getBooleanExtra(AUTO, false)
+                    val reviewed = prefs.getBoolean("reviewed", false)
                     while (true) {
                         checks = readChecks()
                         phase = phase.checked(checks, SystemClock.elapsedRealtime(), deadline)
+                        if (phase == LendingPhase.Setup &&
+                            checks.canAutoRequest(secondary, reviewed, hasWindowFocus())) {
+                            requestPin(automatic = true)
+                        }
+                        // The system dialog can still own focus after pinning is reported.
+                        if (phase == LendingPhase.Review && autoRequest && hasWindowFocus()) begin()
                         delay(400)
                     }
                 }
                 fun leave() {
-                    if (phase in listOf(LendingPhase.Setup, LendingPhase.Ended) && readChecks().free) {
+                    if (phase != LendingPhase.Active && readChecks().free) {
+                        phase = LendingPhase.Ended
                         finishAndRemoveTask()
                     } else phase = LendingPhase.Ended
                 }
@@ -90,22 +125,7 @@ class LendingActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     when (phase) {
                         LendingPhase.Active -> LendingHome { phase = LendingPhase.Ended }
-                        else -> LendingPanel(phase, checks, ::leave, request = {
-                            val live = readChecks()
-                            if (live.ready && live.free && phase == LendingPhase.Setup && hasWindowFocus()) {
-                                deadline = SystemClock.elapsedRealtime() + 60_000
-                                phase = LendingPhase.Waiting
-                                try { startLockTask() }
-                                catch (_: RuntimeException) { phase = LendingPhase.Ended }
-                            }
-                        }, begin = {
-                            val now = SystemClock.elapsedRealtime()
-                            if (phase == LendingPhase.Review && hasWindowFocus() &&
-                                phase.checked(readChecks(), now, deadline) == LendingPhase.Review) {
-                                deadline = now + 15 * 60_000
-                                phase = LendingPhase.Active
-                            } else phase = LendingPhase.Ended
-                        })
+                        else -> LendingPanel(phase, checks, ::leave, { requestPin(automatic = false) }, ::begin)
                     }
                 }
             }
@@ -132,7 +152,7 @@ internal fun LendingPanel(phase: LendingPhase, checks: LendingChecks, leave: () 
         when (phase) {
             LendingPhase.Setup -> {
                 Text("Before lending", style = MaterialTheme.typography.headlineMedium)
-                Text("Keep the phone until you see the decoy home. The second PIN alone does not pin an app.")
+                Text("Keep the phone until you see the decoy home. After your first review, the second PIN requests pinning automatically when ready. Android still asks for confirmation.")
                 Text(if (checks.secure) "Device lock set" else "Set a device PIN, pattern or password first.")
                 Text(if (checks.quiet) "Do Not Disturb is on" else "Turn on Do Not Disturb in Quick Settings.")
                 Text("In Do Not Disturb, hide notifications and check calls, people, apps and alarm exceptions. Lock Secure Folder separately.")

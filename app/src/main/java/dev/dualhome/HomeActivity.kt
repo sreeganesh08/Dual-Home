@@ -87,10 +87,25 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
+    private fun lend(automatic: Boolean) {
+        // Consume the unlock before launching another task, even when launch fails.
+        pendingImage = null
+        desktopFile = null
+        epoch++
+        try {
+            startActivity(Intent(this, LendingActivity::class.java)
+                .putExtra(LendingActivity.AUTO, automatic)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        } catch (_: RuntimeException) {
+            Toast.makeText(this, "Lending unavailable. Keep your phone.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     @Composable
     internal fun Launcher(keypad: @Composable ((Mode) -> Unit) -> Unit) {
         MaterialTheme(colorScheme = darkColorScheme()) {
-            key(epoch) {
+            val session = epoch
+            key(session) {
                 var mode by remember { mutableStateOf(Mode.Locked) }
                 var shortcut by remember { mutableStateOf<Shortcut?>(null) }
                 val showWallpaper = usesHomeWallpaper(mode, shortcut)
@@ -110,15 +125,17 @@ class HomeActivity : ComponentActivity() {
                     BackHandler(enabled = mode != Mode.Locked) { epoch++ }
                     when (mode) {
                         Mode.Locked -> keypad {
-                            if (it != Mode.Primary) { pendingImage = null; desktopFile = null }
-                            mode = it
+                            if (session == epoch) {
+                                if (it == Mode.Decoy) lend(automatic = true)
+                                else mode = it
+                            }
                         }
                         Mode.Primary -> {
-                            val session = epoch
                             Drawer(pendingImage, desktopFile, { desktopPicker.launch(arrayOf("*/*")) },
                                 { pendingImage = null; desktopFile = null }, {
                                 picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                            }, { session == epoch && mode == Mode.Primary }) { epoch++ }
+                            }, { session == epoch && mode == Mode.Primary },
+                                { lend(automatic = false) }, { mode = Mode.Decoy }) { epoch++ }
                         }
                         Mode.Decoy -> WithInstalledIcons { Decoy(shortcut, { shortcut = it }) { epoch++ } }
                     }
@@ -208,7 +225,7 @@ private fun PinPad(unlock: (Mode) -> Unit) {
 }
 
 @Composable
-private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume: () -> Unit, pick: () -> Unit, active: () -> Boolean, lock: () -> Unit) {
+private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume: () -> Unit, pick: () -> Unit, active: () -> Boolean, lend: () -> Unit, preview: () -> Unit, lock: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     if (desktop != null) {
         BackHandler { consume(); editing = false }
@@ -244,17 +261,14 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
             TextButton(onClick = { updating = true }) { Text("Updates") }
             TextButton(onClick = lock) { Text("Lock") }
         }
-        FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = {
-            if (active()) {
-                lock()
-                try {
-                    context.startActivity(Intent(context, LendingActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: RuntimeException) {
-                    Toast.makeText(context, "Lending unavailable. Keep your phone.", Toast.LENGTH_LONG).show()
-                }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(modifier = Modifier.weight(1f), onClick = { if (active()) lend() }) {
+                Text("Lend phone")
             }
-        }) { Text("Lend phone") }
+            OutlinedButton(modifier = Modifier.weight(1f), onClick = { if (active()) preview() }) {
+                Text("Unpinned decoy")
+            }
+        }
         if (apps == null) LinearProgressIndicator()
         LazyVerticalGrid(GridCells.Adaptive(84.dp)) {
             items(apps.orEmpty()) { (name, component) ->

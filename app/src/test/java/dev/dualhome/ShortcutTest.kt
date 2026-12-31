@@ -30,6 +30,31 @@ class ShortcutTest {
         compose.onNodeWithText("Test unlock").performClick()
     }
 
+    private fun showUnpinnedDecoy() {
+        showLauncher(Mode.Primary)
+        compose.onNodeWithText("Unpinned decoy").performClick()
+    }
+
+    @Test fun secondaryPinStartsLendingAndLeavesLauncherLocked() {
+        showLauncher(Mode.Decoy)
+        val intent = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
+        assertEquals(LendingActivity::class.java.name, intent.component?.className)
+        assertEquals(true, intent.getBooleanExtra(LendingActivity.AUTO, false))
+        compose.onNodeWithText("Test unlock").assertExists()
+        compose.onNodeWithText("All apps").assertDoesNotExist()
+        compose.onNodeWithText("WhatsApp").assertDoesNotExist()
+        checkWallpaper(false)
+    }
+
+    @Test fun primaryCanStillRequestGuidedLending() {
+        showLauncher(Mode.Primary)
+        compose.onNodeWithText("Lend phone").performClick()
+        val intent = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
+        assertEquals(LendingActivity::class.java.name, intent.component?.className)
+        assertEquals(false, intent.getBooleanExtra(LendingActivity.AUTO, true))
+        compose.onNodeWithText("Test unlock").assertExists()
+    }
+
     // Exported in Chromium from editor/studio.js with Instagram and WhatsApp grouped.
     private val desktop = """{"format":"dualhome-1","size":16,"items":[{"apps":["Feed","Chats"],"x":15.5,"y":10.3,"dock":false},{"apps":["Gallery"],"x":38.5,"y":57,"dock":false},{"apps":["Messages"],"x":61.5,"y":57,"dock":false},{"apps":["Weather"],"x":84.5,"y":10.3,"dock":false},{"apps":["Phone"],"x":19,"y":88.8,"dock":true},{"apps":["Chrome"],"x":50,"y":88.8,"dock":true},{"apps":["Camera"],"x":81,"y":88.8,"dock":true}]}"""
 
@@ -50,7 +75,7 @@ class ShortcutTest {
         assertEquals(null, DesktopLayout.load(activity))
         compose.onNodeWithText("Save").performClick()
         assertEquals(DesktopLayout.parse(desktop), DesktopLayout.load(activity))
-        showLauncher(Mode.Decoy)
+        showUnpinnedDecoy()
         checkWallpaper(true)
         compose.onNodeWithContentDescription("Folder").performClick()
         compose.onNodeWithText("WhatsApp").performClick()
@@ -64,7 +89,7 @@ class ShortcutTest {
     @Test fun installedIconStillOpensDecoy() {
         val pm = org.robolectric.Shadows.shadowOf(compose.activity.packageManager)
         pm.setApplicationIcon("com.whatsapp", android.graphics.drawable.ColorDrawable(android.graphics.Color.GREEN))
-        showLauncher(Mode.Decoy)
+        showUnpinnedDecoy()
         compose.waitUntil(10000) {
             compose.onAllNodesWithTag("installed-Chats", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -96,7 +121,7 @@ class ShortcutTest {
         compose.onNodeWithText("All apps").assertExists()
         assertEquals(Shortcut.Phone, HomeGrid.load(compose.activity).cells[4])
         compose.onNodeWithText("Lock").performClick()
-        showLauncher(Mode.Decoy)
+        showUnpinnedDecoy()
         compose.onNodeWithText("Layout").assertDoesNotExist()
         compose.onNodeWithText("Phone").assertIsDisplayed().performClick()
         compose.onNodeWithText("‹  Home").assertIsDisplayed()
@@ -116,7 +141,7 @@ class ShortcutTest {
     }
 
     @Test fun openAllShortcutsAndReturnHome() {
-        showLauncher(Mode.Decoy)
+        showUnpinnedDecoy()
         compose.onNodeWithText("Updates").assertDoesNotExist()
         for (item in Shortcut.entries) {
             checkWallpaper(true)
