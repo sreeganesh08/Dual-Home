@@ -101,6 +101,17 @@ internal fun LayoutEditor(image: Uri?, consume: () -> Unit, pick: () -> Unit, pi
                 close()
             }) { Text("Save") }
         }
+        var useInstalled by remember { mutableStateOf(context.layoutPrefs().getBoolean("installedIcons", true)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Use installed app icons")
+                Text("Applies immediately. Missing icons use built-in artwork.", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = useInstalled, onCheckedChange = {
+                context.layoutPrefs().edit().putBoolean("installedIcons", it).apply()
+                useInstalled = it
+            }, modifier = Modifier.semantics { contentDescription = "Use installed app icons" })
+        }
         if (context.layoutPrefs().contains("desktop")) {
             Text("Desktop layout active. Saving the grid below switches back to grid mode.")
         }

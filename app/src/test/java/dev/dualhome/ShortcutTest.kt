@@ -61,6 +61,29 @@ class ShortcutTest {
         compose.onNodeWithText("Test unlock").assertExists()
     }
 
+    @Test fun installedIconStillOpensDecoy() {
+        val pm = org.robolectric.Shadows.shadowOf(compose.activity.packageManager)
+        pm.setApplicationIcon("com.whatsapp", android.graphics.drawable.ColorDrawable(android.graphics.Color.GREEN))
+        showLauncher(Mode.Decoy)
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithTag("installed-Chats", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("WhatsApp").performClick()
+        compose.onNodeWithText("‹  Home").assertIsDisplayed()
+        assertEquals(null, org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity)
+    }
+
+    @Test fun iconPreferences() {
+        assertEquals("com.samsung.android.messaging", Shortcut.Messages.iconPackages("com.samsung.android.messaging").first())
+        assertEquals("com.google.android.apps.messaging", Shortcut.Messages.iconPackages("other.app").first())
+        assertEquals("com.sec.android.gallery3d", Shortcut.Gallery.iconPackages().first())
+        showLauncher(Mode.Primary)
+        compose.onNodeWithText("Layout").performClick()
+        compose.onNodeWithContentDescription("Use installed app icons").assertIsOn().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(false, compose.activity.layoutPrefs().getBoolean("installedIcons", true))
+    }
+
     @Test fun editAndSaveLayout() {
         showLauncher(Mode.Primary)
         compose.onNodeWithText("Layout").performClick()

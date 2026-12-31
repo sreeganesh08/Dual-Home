@@ -120,7 +120,7 @@ class HomeActivity : ComponentActivity() {
                                 picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                             }, { session == epoch && mode == Mode.Primary }) { epoch++ }
                         }
-                        Mode.Decoy -> Decoy(shortcut, { shortcut = it }) { epoch++ }
+                        Mode.Decoy -> WithInstalledIcons { Decoy(shortcut, { shortcut = it }) { epoch++ } }
                     }
                 }
             }
@@ -212,7 +212,7 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
     var editing by remember { mutableStateOf(false) }
     if (desktop != null) {
         BackHandler { consume(); editing = false }
-        DesktopReview(LocalContext.current, desktop) { consume(); editing = false }
+        WithInstalledIcons { DesktopReview(LocalContext.current, desktop) { consume(); editing = false } }
         return
     }
     LaunchedEffect(image) { if (image != null) editing = true }

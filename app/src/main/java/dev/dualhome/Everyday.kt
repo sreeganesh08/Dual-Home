@@ -11,6 +11,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +30,11 @@ internal enum class Shortcut(val title: String, val tint: Color) {
 
 @Composable
 internal fun AppBadge(item: Shortcut, side: Dp) {
+    val installed = LocalInstalledIcons.current[item]
+    if (installed != null) {
+        Image(installed, null, Modifier.size(side).testTag("installed-${item.name}"))
+        return
+    }
     val background = if (item == Shortcut.Feed)
         Brush.linearGradient(listOf(Color(0xff7935e3), Color(0xffea3762), Color(0xffffbc44)))
     else Brush.verticalGradient(listOf(lerp(item.tint, Color.White, .19f), item.tint))
