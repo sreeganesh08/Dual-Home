@@ -1,12 +1,23 @@
 # Dual Home
 
-[Download 2.11 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.11/DualHome-2.11.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.11/DualHome-2.11-source.zip) · [Checksums](downloads/v2.11/SHA256SUMS.txt)
+[Download 3.1 APK](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v3.1/DualHome-3.1.apk) · [Android Studio source ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v3.1/DualHome-3.1-source.zip) · [Checksums](downloads/v3.1/SHA256SUMS.txt)
 
-Version 2.11 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
+Version 3.1 is a debug build. Android installation prompts, Samsung One UI and camera hardware still need device testing.
 
 Dual Home is a Kotlin and Jetpack Compose HOME activity for Android 9 and newer. Android unlocks the phone first. Dual Home then checks a separate launcher PIN when its activity is displayed.
 
 > **Privacy limitation** — On an Android 9 emulator, both PINs worked, but the notification shade exposed an incoming test SMS in decoy mode. Recents and Quick Settings both reopened Android Settings without the primary PIN. Keep sensitive data in a separately secured profile. Samsung One UI has not been tested.
+
+## Shizuku compatibility in 3.1
+
+1. Start [Shizuku](https://shizuku.rikka.app/guide/setup/) with wireless debugging. Dual Home also works without Shizuku.
+2. Select **Dual Home controls** before entering your primary PIN. Open **Shizuku compatibility**.
+3. **Request Shizuku access** is optional. It grants broad shell access to this debug APK. Only authorize a build you trust. If Android pauses Dual Home for the permission dialog, unlock the controls again.
+4. Tap **Refresh checks**. The screen reports the service identity, shell permissions, current user restrictions and Android multi-user support. Revoke Dual Home in Shizuku’s authorized apps after the check.
+
+The diagnostic reads permission flags locally. It never executes shell commands, lists accounts, creates users or switches users. An unavailable service or a failed permission read leaves the result inconclusive. A grant cannot establish that One UI allows a second user. The secondary PIN still requests screen pinning for the existing lending session.
+
+The app uses [Shizuku API and provider 13.1.5](https://github.com/RikkaApps/Shizuku-API) under the [MIT license](app/src/main/assets/Shizuku-API-LICENSE.txt).
 
 ## Samsung One UI Home in 2.11
 
@@ -38,7 +49,7 @@ Cancel inside Dual Home, end the session, interrupt it or let it expire to relea
 
 Android requires confirmation for normal screen pinning. [Managed lock task mode](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode) requires a device policy controller to allowlist the app. Dual Home does not provision device management.
 
-## Lending a phone in 2.11
+## Lending a phone in 3.1
 
 **Enter the secondary launcher PIN to start lending.** It locks the launcher and opens the separate lending task directly. The first successful guided session in 2.9 or later enables automatic requests. Later, when the device lock and Do Not Disturb are ready, accept Android’s screen pinning prompt to start the 15-minute session. Wait for the lending home before handing over the phone.
 
@@ -68,10 +79,10 @@ To disable matching, select **Dual Home controls**, enter the primary PIN, open 
 
 ## Desktop layouts
 
-1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v2.11/DualHome-2.11-editor.zip) and open index.html.
+1. Open [Layout Studio](https://sreeganesh08.github.io/Dual-Home/) on your laptop or extract the [offline editor ZIP](https://raw.githubusercontent.com/sreeganesh08/Dual-Home/main/downloads/v3.1/DualHome-3.1-editor.zip) and open index.html.
 2. Choose a portrait screenshot. Drag icons over it and use the arrow keys for small adjustments. Group up to four apps with **Group with**. Dock icons have no labels. **Preview** hides the reference and shows sample wallpaper.
 3. Select **Export layout**. Keep the JSON to reopen in the editor. Send a copy to your phone. The screenshot stays in the tab. The export contains shortcut IDs, coordinates, icon size and grouping.
-4. Install 2.11. Select **Dual Home controls** → primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
+4. Install 3.1. Select **Dual Home controls** → primary PIN → **Layout → Import desktop layout**. Select the JSON and enter your primary PIN again. Review the layout and tap **Save**. Cancel leaves the previous layout intact.
 5. Use **Dual Home controls → Primary PIN → Unpinned decoy** to preview the layout or enter the secondary PIN for lending. Press Back on the home screen to lock. To return to grid mode, save a grid through the primary Layout screen.
 
 This editor places the eight built-in shortcuts on one portrait screen. Coordinates refer to the whole display, including system bars. Screen ratios, font scaling and landscape orientation can affect the result. Use a screenshot from the same phone. The launcher uses Android wallpaper and never displays the reference screenshot. The editor does not recreate widgets or add real apps.
@@ -97,7 +108,7 @@ Resizing keeps rows aligned to the bottom. Shortcuts that no longer fit move to 
 
 ## Updating from the primary drawer
 
-On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 2.11 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then select **Dual Home controls**, enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
+On version 2.3 or newer, open Updates in the primary drawer. On earlier versions install 3.1 over the existing app using the APK above. Keep the existing installation to preserve PINs and Gallery photos. Then select **Dual Home controls**, enter the primary PIN and tap **Updates** next to **Lock** in All apps. Opening Updates checks this repository for the latest published test build and shows the changelog. Tap **Download & install** when a newer build is available.
 
 Android may require permission to install apps from Dual Home. Opening Settings or the installer locks the launcher. Return via **Dual Home controls** and your primary PIN and reopen Updates after changing permissions. Samsung Auto Blocker or device policies can still block installation. Android handles the final confirmation. No silent or background installs occur.
 

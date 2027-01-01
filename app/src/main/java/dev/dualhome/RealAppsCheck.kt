@@ -36,6 +36,7 @@ internal fun RealAppsCheck(active: () -> Boolean, lock: () -> Unit, back: () -> 
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = back) { Text("Back to controls") }
         Text("Real apps for lending", style = MaterialTheme.typography.headlineMedium)
+        ShizukuCheck(active)
         Text(when (multiple) {
             true -> "Android reports support for multiple users. Check whether you can add a Guest or another user."
             false -> "Android reports multiple users are disabled. Keep using pinned lending unless you can switch to a separate user."

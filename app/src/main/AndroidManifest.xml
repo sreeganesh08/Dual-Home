@@ -7,6 +7,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
     <queries>
+        <package android:name="moe.shizuku.privileged.api"/>
         <intent><action android:name="android.settings.USER_SETTINGS"/></intent>
         <package android:name="com.sec.android.app.launcher"/>
         <!-- Samsung Weather may have its launcher shortcut disabled. -->
@@ -22,6 +23,10 @@
     </queries>
     <application android:icon="@drawable/home" android:label="Dual Home" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <provider android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false" android:enabled="true"
+            android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false" android:grantUriPermissions="true">

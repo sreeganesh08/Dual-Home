@@ -17,11 +17,13 @@ android {
         applicationId = "dev.dualhome"
         minSdk = 28
         targetSdk = 35
-        versionCode = 16
-        versionName = "3.0-preview1"
+        versionCode = 17
+        versionName = "3.1"
     }
 }
 dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")

@@ -11,6 +11,8 @@ without giving the borrower the owner's sessions. Keep owner SMS private.
 [x] Preview 1: Dual Home controls > primary PIN > Check real app support.
     Read Android's multi-user capability and look for system user settings.
     No account access, profile provisioning or change to pinned lending.
+[x] 3.1: Primary controls > Shizuku compatibility. Read shell permissions
+    and user policy without attempting any user changes.
 [ ] M56: record software version, result, and whether Add user or Guest is
     actually offered. Don't post account details, chats or screenshots of PINs.
 [ ] If available, manually start a clean full user with calls/SMS off.
@@ -26,7 +28,7 @@ without giving the borrower the owner's sessions. Keep owner SMS private.
 Ordinary pinning keeps the borrower in one task. A second messenger account
 doesn't prevent navigation back to the owner's apps. A full Android user
 needs a system switch. Dual Home can't perform it with an ordinary app PIN.
-Keep v2.11 on the update feed while testing this branch.
+3.1 keeps the second PIN on pinned lending. No automatic switching.
 
 References
 https://source.android.com/docs/devices/admin/multi-user

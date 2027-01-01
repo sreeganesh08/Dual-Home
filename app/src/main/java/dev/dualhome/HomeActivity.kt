@@ -343,7 +343,7 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
                 Text(if (granted) "Manage automatic DND access" else "Allow automatic DND for second PIN")
             }
         }
-        TextButton(onClick = { if (active()) checking = true }) { Text("Check real app support") }
+        TextButton(onClick = { if (active()) checking = true }) { Text("Shizuku compatibility") }
         if (apps == null) LinearProgressIndicator()
         LazyVerticalGrid(GridCells.Adaptive(84.dp)) {
             items(apps.orEmpty()) { (name, component) ->

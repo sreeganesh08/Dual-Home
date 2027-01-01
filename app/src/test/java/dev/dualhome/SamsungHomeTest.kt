@@ -84,7 +84,7 @@ class SamsungHomeTest {
     @Test fun controlsRemainReachableOnSamsung() {
         assertNull(unlocked(Mode.Primary, controls = true))
         compose.onNodeWithText("Updates").assertIsDisplayed()
-        compose.onNodeWithText("Check real app support").performClick()
+        compose.onNodeWithText("Shizuku compatibility").performClick()
         compose.onNodeWithText("Real apps for lending").assertIsDisplayed()
         assertNull(shadowOf(compose.activity).nextStartedActivity)
         compose.onNodeWithText("Back to controls").performClick()
@@ -109,7 +109,7 @@ class SamsungHomeTest {
 
     @Test fun secondaryAlwaysUsesLending() {
         assertEquals(LendingActivity::class.java.name, unlocked(Mode.Decoy, controls = true)?.component?.className)
-        compose.onNodeWithText("Check real app support").assertDoesNotExist()
+        compose.onNodeWithText("Shizuku compatibility").assertDoesNotExist()
         compose.onNodeWithText("All apps").assertDoesNotExist()
     }
 }
