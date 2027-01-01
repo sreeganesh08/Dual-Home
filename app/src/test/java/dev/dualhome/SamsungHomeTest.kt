@@ -86,6 +86,19 @@ class SamsungHomeTest {
         compose.onNodeWithText("Updates").assertIsDisplayed()
         compose.onNodeWithText("Shizuku compatibility").performClick()
         compose.onNodeWithText("Real apps for lending").assertIsDisplayed()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("Copy diagnostic results").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Copy diagnostic results").performClick()
+        compose.runOnIdle {
+            val clip = compose.activity.getSystemService(android.content.ClipboardManager::class.java)!!.primaryClip!!
+            val report = clip.getItemAt(0).text.toString()
+            assertTrue(report.contains("Android multi-user support"))
+            assertTrue(report.contains("Switch user"))
+            assertTrue(report.contains("Extended checks require"))
+            assertFalse(report.contains("example.SamsungHome"))
+            assertTrue(clip.description.extras!!.getBoolean("android.content.extra.IS_SENSITIVE"))
+        }
         assertNull(shadowOf(compose.activity).nextStartedActivity)
         compose.onNodeWithText("Back to controls").performClick()
         compose.onNodeWithText("Updates").assertIsDisplayed()

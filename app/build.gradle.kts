@@ -7,7 +7,7 @@ android {
     namespace = "dev.dualhome"
     compileSdk = 35
     testOptions.unitTests.isIncludeAndroidResources = true
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; aidl = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -17,8 +17,8 @@ android {
         applicationId = "dev.dualhome"
         minSdk = 28
         targetSdk = 35
-        versionCode = 17
-        versionName = "3.1"
+        versionCode = 18
+        versionName = "3.2"
     }
 }
 dependencies {

@@ -13,6 +13,8 @@ without giving the borrower the owner's sessions. Keep owner SMS private.
     No account access, profile provisioning or change to pinned lending.
 [x] 3.1: Primary controls > Shizuku compatibility. Read shell permissions
     and user policy without attempting any user changes.
+[x] 3.2: Read max users, UI configuration and secondary capacity. Copy
+    sanitized results from the primary controls without screenshots.
 [ ] M56: record software version, result, and whether Add user or Guest is
     actually offered. Don't post account details, chats or screenshots of PINs.
 [ ] If available, manually start a clean full user with calls/SMS off.

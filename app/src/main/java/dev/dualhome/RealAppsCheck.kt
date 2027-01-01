@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.os.UserManager
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,17 +30,11 @@ internal fun userSettings(context: Context): Intent? = runCatching {
 internal fun RealAppsCheck(active: () -> Boolean, lock: () -> Unit, back: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { userSettings(context) }
-    val multiple = remember { runCatching { UserManager.supportsMultipleUsers() }.getOrNull() }
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = back) { Text("Back to controls") }
         Text("Real apps for lending", style = MaterialTheme.typography.headlineMedium)
         ShizukuCheck(active)
-        Text(when (multiple) {
-            true -> "Android reports support for multiple users. Check whether you can add a Guest or another user."
-            false -> "Android reports multiple users are disabled. Keep using pinned lending unless you can switch to a separate user."
-            null -> "Multiple user support unknown. Check Settings before lending."
-        })
         Text("Only you should do this setup. The second PIN still opens pinned Dual Home. This check does not switch users or protect an unlocked phone.")
         if (settings != null) {
             Button(onClick = {
