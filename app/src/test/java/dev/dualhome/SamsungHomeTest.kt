@@ -84,10 +84,32 @@ class SamsungHomeTest {
     @Test fun controlsRemainReachableOnSamsung() {
         assertNull(unlocked(Mode.Primary, controls = true))
         compose.onNodeWithText("Updates").assertIsDisplayed()
+        compose.onNodeWithText("Check real app support").performClick()
+        compose.onNodeWithText("Real apps for lending").assertIsDisplayed()
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        compose.onNodeWithText("Back to controls").performClick()
+        compose.onNodeWithText("Updates").assertIsDisplayed()
+    }
+
+    @Test fun userSettingsIgnoresThirdPartyHandlers() {
+        val activity = compose.activity
+        val action = Intent("android.settings.USER_SETTINGS")
+        val pm = shadowOf(activity.packageManager)
+        pm.addResolveInfoForIntent(action, ResolveInfo().apply {
+            isDefault = true
+            activityInfo = candidate().apply { applicationInfo.flags = 0 }
+        })
+        assertNull(userSettings(activity))
+        pm.addResolveInfoForIntent(action, ResolveInfo().apply {
+            isDefault = true
+            activityInfo = candidate().apply { name = "example.Users" }
+        })
+        assertEquals("example.Users", userSettings(activity)?.component?.className)
     }
 
     @Test fun secondaryAlwaysUsesLending() {
         assertEquals(LendingActivity::class.java.name, unlocked(Mode.Decoy, controls = true)?.component?.className)
+        compose.onNodeWithText("Check real app support").assertDoesNotExist()
         compose.onNodeWithText("All apps").assertDoesNotExist()
     }
 }

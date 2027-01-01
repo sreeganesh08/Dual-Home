@@ -291,6 +291,12 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
         LayoutEditor(image, consume, pick, pickDesktop) { consume(); editing = false }
         return
     }
+    var checking by remember { mutableStateOf(false) }
+    if (checking) {
+        BackHandler { checking = false }
+        RealAppsCheck(active, lock) { checking = false }
+        return
+    }
     var updating by remember { mutableStateOf(false) }
     if (updating) {
         BackHandler { updating = false }
@@ -337,6 +343,7 @@ private fun Drawer(image: Uri?, desktop: Uri?, pickDesktop: () -> Unit, consume:
                 Text(if (granted) "Manage automatic DND access" else "Allow automatic DND for second PIN")
             }
         }
+        TextButton(onClick = { if (active()) checking = true }) { Text("Check real app support") }
         if (apps == null) LinearProgressIndicator()
         LazyVerticalGrid(GridCells.Adaptive(84.dp)) {
             items(apps.orEmpty()) { (name, component) ->

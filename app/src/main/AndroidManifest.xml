@@ -7,6 +7,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
     <queries>
+        <intent><action android:name="android.settings.USER_SETTINGS"/></intent>
         <package android:name="com.sec.android.app.launcher"/>
         <!-- Samsung Weather may have its launcher shortcut disabled. -->
         <package android:name="com.sec.android.daemonapp"/>

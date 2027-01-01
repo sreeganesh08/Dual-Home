@@ -18,7 +18,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = 16
-        versionName = "2.11"
+        versionName = "3.0-preview1"
     }
 }
 dependencies {

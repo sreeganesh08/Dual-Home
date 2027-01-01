@@ -3,6 +3,37 @@ DUAL HOME / WHITEBOARD
 Drop rough ideas here. Add your @handle beside a task when you pick it up.
 This file is public. Keep real PINs, personal messages and keys out of it.
 
+V3 / REAL APPS ON A LOANED PHONE
+
+Goal: type with the normal keyboard in genuine WhatsApp and Instagram,
+without giving the borrower the owner's sessions. Keep owner SMS private.
+
+[x] Preview 1: Dual Home controls > primary PIN > Check real app support.
+    Read Android's multi-user capability and look for system user settings.
+    No account access, profile provisioning or change to pinned lending.
+[ ] M56: record software version, result, and whether Add user or Guest is
+    actually offered. Don't post account details, chats or screenshots of PINs.
+[ ] If available, manually start a clean full user with calls/SMS off.
+    Test store access, native keyboard, separate accounts, then switch back.
+    Keep the owner locked. Verify device authentication on return.
+[ ] Test with dummy data: clipboard and suggestions, share sheet, file picker,
+    photos, notifications, Recents, Settings, incoming calls, reboot, guest
+    deletion and re-entry. Stop if any owner content is visible.
+[ ] If unavailable, evaluate a dedicated managed TEST device before considering
+    multi-app lock task. Allowlisting alone doesn't isolate app data. Never
+    reprovision a personal phone as part of normal setup.
+
+Ordinary pinning keeps the borrower in one task. A second messenger account
+doesn't prevent navigation back to the owner's apps. A full Android user
+needs a system switch. Dual Home can't perform it with an ordinary app PIN.
+Keep v2.11 on the update feed while testing this branch.
+
+References
+https://source.android.com/docs/devices/admin/multi-user
+https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode
+https://www.samsung.com/in/support/model/SM-M566BZKAINS/
+
+
 WHAT SHOULD WE DO NEXT?
 
 Both PINs worked on Android 9. The notification shade exposed a test SMS,
